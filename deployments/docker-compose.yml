@@ -1,0 +1,21 @@
+name: arenda-hub
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-arenda}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-arenda}
+      POSTGRES_DB: ${POSTGRES_DB:-arenda}
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-arenda} -d $${POSTGRES_DB:-arenda}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:
