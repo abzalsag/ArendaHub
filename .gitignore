@@ -1,0 +1,7 @@
+.env
+.idea/
+backend/bin/
+frontend/node_modules/
+frontend/dist/
+services/ai-service/.venv/
+__pycache__/
