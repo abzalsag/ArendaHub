@@ -1,4 +1,6 @@
 .env
+.env.*
+!.env.example
 .idea/
 backend/bin/
 frontend/node_modules/
