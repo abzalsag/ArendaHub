@@ -14,9 +14,11 @@ import (
 	"ArendaHub/internal/config"
 	httpapi "ArendaHub/internal/handler/http"
 	authhttp "ArendaHub/internal/handler/http/auth"
+	listingshttp "ArendaHub/internal/handler/http/listings"
 	usershttp "ArendaHub/internal/handler/http/users"
 	"ArendaHub/internal/repository/postgres"
 	authsvc "ArendaHub/internal/service/auth"
+	listingssvc "ArendaHub/internal/service/listings"
 	userssvc "ArendaHub/internal/service/users"
 )
 
@@ -48,14 +50,17 @@ func run() error {
 
 	// Dependency injection: wire everything by hand.
 	userRepo := postgres.NewUserRepository(pool)
+	listingRepo := postgres.NewListingRepository(pool)
 	authService := authsvc.NewService(userRepo, cfg.JWTSecret, cfg.JWTTTL)
 	usersService := userssvc.NewService(userRepo)
+	listingsService := listingssvc.NewService(listingRepo)
 
 	srv := &http.Server{
 		Addr: cfg.HTTPAddr,
 		Handler: httpapi.NewRouter(httpapi.Deps{
 			Auth:     authhttp.New(authService),
 			Users:    usershttp.New(usersService),
+			Listings: listingshttp.New(listingsService),
 			Verifier: authService,
 			Logger:   logger,
 			Ping:     pool.Ping,

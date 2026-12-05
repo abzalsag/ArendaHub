@@ -8,7 +8,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-arenda}
       POSTGRES_DB: ${POSTGRES_DB:-arenda}
     ports:
-      - "5433:5432"
+      - "55432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:

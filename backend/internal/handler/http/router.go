@@ -8,6 +8,7 @@ import (
 
 	authhttp "ArendaHub/internal/handler/http/auth"
 	"ArendaHub/internal/handler/http/httpx"
+	listingshttp "ArendaHub/internal/handler/http/listings"
 	usershttp "ArendaHub/internal/handler/http/users"
 	"ArendaHub/internal/middleware"
 )
@@ -15,6 +16,7 @@ import (
 type Deps struct {
 	Auth     *authhttp.Handler
 	Users    *usershttp.Handler
+	Listings *listingshttp.Handler
 	Verifier middleware.TokenVerifier
 	Logger   *slog.Logger
 	Ping     func(ctx context.Context) error // database health check
@@ -31,7 +33,15 @@ func NewRouter(d Deps) http.Handler {
 
 	mux.Handle("GET /api/v1/users/me", authn(http.HandlerFunc(d.Users.Me)))
 	mux.Handle("PATCH /api/v1/users/me", authn(http.HandlerFunc(d.Users.UpdateMe)))
+	mux.Handle("GET /api/v1/users/me/listings", authn(http.HandlerFunc(d.Listings.ListMine)))
 	mux.HandleFunc("GET /api/v1/users/{id}", d.Users.GetByID)
+
+	mux.HandleFunc("GET /api/v1/categories", d.Listings.Categories)
+	mux.HandleFunc("GET /api/v1/listings", d.Listings.Search)
+	mux.HandleFunc("GET /api/v1/listings/{id}", d.Listings.Get)
+	mux.Handle("POST /api/v1/listings", authn(http.HandlerFunc(d.Listings.Create)))
+	mux.Handle("PATCH /api/v1/listings/{id}", authn(http.HandlerFunc(d.Listings.Update)))
+	mux.Handle("DELETE /api/v1/listings/{id}", authn(http.HandlerFunc(d.Listings.Delete)))
 
 	return middleware.Chain(mux,
 		middleware.RequestLogger(d.Logger),
