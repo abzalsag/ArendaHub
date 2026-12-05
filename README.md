@@ -7,7 +7,7 @@ Copy-Item .env.example .env
 notepad .env
 ```
 
-Set POSTGRES_PASSWORD, REDIS_PASSWORD, S3_ACCESS_KEY, and S3_SECRET_KEY to local values. Use random ASCII letters and digits for machine-generated credentials, with at least three characters for the MinIO access key and eight for its secret. Keep the generated file local. Choose different host ports in .env when the defaults are occupied.
+Set POSTGRES_PASSWORD, REDIS_PASSWORD, S3_ACCESS_KEY, and S3_SECRET_KEY to local values. Use random ASCII letters and digits for machine-generated credentials, with at least three characters for the MinIO access key and eight for its secret. Keep the generated file local. PostgreSQL defaults to localhost port 55432. Choose different ports in .env when the defaults are occupied. Set DATABASE_URL and a JWT_SECRET of at least 32 characters when running the Go API. For an existing database, check its migration provenance before running up.
 
 ```powershell
 docker compose --env-file .env -f deployments/docker-compose.yml up -d --wait postgres redis minio

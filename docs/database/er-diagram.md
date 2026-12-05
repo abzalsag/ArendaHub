@@ -18,13 +18,13 @@ erDiagram
         text email "Case-insensitive unique"
     }
     categories {
-        uuid id PK
+        smallint id PK
         text slug UK
     }
     listings {
         uuid id PK
         uuid owner_id FK
-        uuid category_id FK
+        smallint category_id FK
     }
     listing_images {
         uuid id PK

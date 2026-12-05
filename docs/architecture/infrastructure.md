@@ -11,7 +11,7 @@ All three services use named volumes and a dedicated Compose network. Published 
 
 ## Go integration
 
-- Build the PostgreSQL DSN from the host and port above and POSTGRES_DB, POSTGRES_USER, and POSTGRES_PASSWORD. Use sslmode=disable for this local stack. Keep schema migrations in backend/db/migrations and map UUIDs, TIMESTAMPTZ, and bigint prices deliberately in sqlc and Go. Use migration version 000001 as the starting contract.
+- Build the PostgreSQL DSN from the host and port above and POSTGRES_DB, POSTGRES_USER, and POSTGRES_PASSWORD. Use sslmode=disable for this local stack. Keep schema migrations in backend/db/migrations and map UUIDs, TIMESTAMPTZ, and bigint prices deliberately in sqlc and Go. Use migration versions 000001 and 000002 as the backend contract.
 - Configure Redis with the endpoint above, REDIS_PASSWORD, and database 0. Use it for cache and other transient application state. PostgreSQL owns rental availability.
 - Set the S3 client endpoint above, S3_BUCKET, S3_REGION, S3_ACCESS_KEY, and S3_SECRET_KEY. Use path-style addressing, a private bucket, and persist only the object key in PostgreSQL. Generate presigned URLs against an endpoint the browser can resolve. The development credentials also administer this MinIO instance.
 - Credentials on an initialized PostgreSQL volume are persisted. Updating the local environment file alone does not change the password in PostgreSQL. Inspect service logs for port conflicts, failed readiness probes, and initialization errors. Keep the local volumes when stopping the project. Back up PostgreSQL and important objects separately.
@@ -30,7 +30,7 @@ dc exec -T redis sh -ec 'REDISCLI_AUTH="$REDIS_PASSWORD" exec redis-cli ping'
 Invoke-WebRequest http://127.0.0.1:9000/minio/health/ready
 ```
 
-Substitute the configured MinIO API port if it differs from 9000. Run the [database migration and constraint tests](../database/migration-guide.md). For a storage round trip and restart verification, run the following from the same shell. Expect PONG on the initial Redis test, then the marker value and MinIO object data after restart. The migration version should remain 1.
+Substitute the configured MinIO API port if it differs from 9000. Run the [database migration and constraint tests](../database/migration-guide.md). For a storage round trip and restart verification, run the following from the same shell. Expect PONG on the initial Redis test, then the marker value and MinIO object data after restart. The migration version should remain 3.
 
 ```powershell
 $marker = 'verify-' + [Guid]::NewGuid().ToString('N')
@@ -43,4 +43,4 @@ dc exec -T -e "MARKER=$marker" redis sh -ec 'REDISCLI_AUTH="$REDIS_PASSWORD" exe
 dc run --rm -e "MARKER=$marker" --entrypoint /bin/sh minio-init -ec 'mc alias set arenda http://minio:9000 "$S3_ACCESS_KEY" "$S3_SECRET_KEY" >/dev/null; mc cat "arenda/$S3_BUCKET/$MARKER"; mc rm "arenda/$S3_BUCKET/$MARKER"'
 ```
 
-The team deployment keeps PostgreSQL 16 and the existing pgdata volume key. For an existing local setup, set POSTGRES_PORT=5433 to retain the previous published port and use the credentials already configured in the database. New setups default to 5432. The Compose migration helper and the backend Makefile target the same migration directory. To use the Makefile, set DATABASE_URL in the local environment file to the corresponding PostgreSQL DSN.
+The team deployment keeps PostgreSQL 16 and the existing pgdata volume key. The published PostgreSQL port defaults to 55432, matching the backend branch. Use POSTGRES_PORT to override it and keep the credentials already configured in the database. The Compose migration helper and the backend Makefile target the same migration directory. To use the Makefile, set DATABASE_URL in the local environment file to the corresponding PostgreSQL DSN.

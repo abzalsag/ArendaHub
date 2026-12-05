@@ -6,7 +6,7 @@ DECLARE
     owner uuid;
     renter uuid;
     outsider uuid;
-    category uuid;
+    category smallint;
     item uuid;
     first_booking uuid;
     next_booking uuid;
@@ -16,7 +16,7 @@ BEGIN
     INSERT INTO users (email, password_hash, full_name, phone) VALUES ('renter-' || gen_random_uuid() || '@example.invalid', 'fixture', 'Renter', '') RETURNING id INTO renter;
     INSERT INTO users (email, password_hash, full_name, phone) VALUES ('other-' || gen_random_uuid() || '@example.invalid', 'fixture', 'Other', '') RETURNING id INTO outsider;
     INSERT INTO categories (slug, name) VALUES ('verify-' || gen_random_uuid(), 'Verification') RETURNING id INTO category;
-    INSERT INTO listings (owner_id, category_id, title, description, daily_rate_kzt)
+    INSERT INTO listings (owner_id, category_id, title, description, price_per_day)
     VALUES (owner, category, 'Tripod', '', 1000) RETURNING id INTO item;
 
     INSERT INTO rentals (listing_id, owner_id, renter_id, starts_at, ends_at, agreed_total_kzt)
@@ -66,7 +66,7 @@ BEGIN
     EXCEPTION WHEN unique_violation THEN NULL;
     END;
 
-    UPDATE listings SET daily_rate_kzt = 2000, status = 'inactive' WHERE id = item;
+    UPDATE listings SET price_per_day = 2000, status = 'archived' WHERE id = item;
     IF (SELECT agreed_total_kzt FROM rentals WHERE id = first_booking) <> 1000 THEN
         RAISE EXCEPTION 'Changing a listing changed the rental price';
     END IF;

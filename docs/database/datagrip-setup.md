@@ -13,7 +13,7 @@ docker compose --env-file .env -f deployments/docker-compose.yml run --rm migrat
 docker compose --env-file .env -f deployments/docker-compose.yml run --rm migrate version
 ```
 
-Fill in the required credentials in the local file before running Compose. Preserve the credentials for existing volumes. If your previous Arenda Hub stack used host port 5433, keep it by setting POSTGRES_PORT=5433.
+Fill in the required credentials in the local file before running Compose. Preserve the credentials for existing volumes. Set POSTGRES_PORT explicitly if your development setup uses a different host port.
 
 ## Create and test the data source
 
@@ -22,7 +22,7 @@ In DataGrip choose **File → New → Data Source → PostgreSQL**. Download mis
 | Field | Value |
 |---|---|
 | Host | 127.0.0.1 |
-| Port | POSTGRES_PORT from .env, default 5432 |
+| Port | POSTGRES_PORT from .env, default 55432 |
 | Database | POSTGRES_DB from .env |
 | User | POSTGRES_USER from .env |
 | Password | POSTGRES_PASSWORD from .env |
@@ -52,18 +52,18 @@ ORDER BY table_name, constraint_type;
 
 SELECT version, dirty FROM public.schema_migrations;
 
-SELECT id, title, status, daily_rate_kzt
+SELECT id, title, status, price_per_day
 FROM public.listings
 ORDER BY created_at DESC
 LIMIT 20;
 ```
 
-After the initial migration, the migration query should return version 1 and dirty false.
+After all migrations, the migration query should return version 3 and dirty false.
 
 ## Troubleshoot
 
 - Connection refused. Check Docker Engine, run `docker compose --env-file .env -f deployments/docker-compose.yml ps`, and confirm the host port matches .env.
-- Another PostgreSQL server occupies 5432. Set POSTGRES_PORT to an unused local port, rerun Compose, and update DataGrip.
+- Another PostgreSQL server occupies 55432. Set POSTGRES_PORT to an unused local port, rerun Compose, and update DataGrip.
 - Password authentication failed. Compare the data source fields with the credentials used to initialize the volume. Changing .env does not rotate a stored PostgreSQL password.
 - Tables are missing. Check the selected database and public schema, check migration status, then refresh introspection.
 - For Redis, MinIO, and persistence checks, follow the [local infrastructure verification](../architecture/infrastructure.md).
