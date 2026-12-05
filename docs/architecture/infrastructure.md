@@ -30,17 +30,41 @@ dc exec -T redis sh -ec 'REDISCLI_AUTH="$REDIS_PASSWORD" exec redis-cli ping'
 Invoke-WebRequest http://127.0.0.1:9000/minio/health/ready
 ```
 
-Substitute the configured MinIO API port if it differs from 9000. Run the [database migration and constraint tests](../database/migration-guide.md). For a storage round trip and restart verification, run the following from the same shell. Expect PONG on the initial Redis test, then the marker value and MinIO object data after restart. The migration version should remain 3.
+Substitute the configured MinIO API port if it differs from 9000. Run the [database migration and constraint tests](../database/migration-guide.md) against a disposable database.
+
+To verify PostgreSQL and Redis persistence in a disposable development stack, record the migration version and set a temporary Redis key before restart. The version and marker should remain available afterward.
 
 ```powershell
 $marker = 'verify-' + [Guid]::NewGuid().ToString('N')
+dc run --rm migrate version
 dc exec -T -e "MARKER=$marker" redis sh -ec 'REDISCLI_AUTH="$REDIS_PASSWORD" exec redis-cli SET "$MARKER" persisted EX 3600'
-dc run --rm -e "MARKER=$marker" --entrypoint /bin/sh minio-init -ec 'mc alias set arenda http://minio:9000 "$S3_ACCESS_KEY" "$S3_SECRET_KEY" >/dev/null; printf persisted | mc pipe "arenda/$S3_BUCKET/$MARKER"; mc cat "arenda/$S3_BUCKET/$MARKER"'
-dc restart postgres redis minio
-dc up -d --wait postgres redis minio
+dc restart postgres redis
+dc up -d --wait postgres redis
 dc run --rm migrate version
 dc exec -T -e "MARKER=$marker" redis sh -ec 'REDISCLI_AUTH="$REDIS_PASSWORD" exec redis-cli GET "$MARKER"'
-dc run --rm -e "MARKER=$marker" --entrypoint /bin/sh minio-init -ec 'mc alias set arenda http://minio:9000 "$S3_ACCESS_KEY" "$S3_SECRET_KEY" >/dev/null; mc cat "arenda/$S3_BUCKET/$MARKER"; mc rm "arenda/$S3_BUCKET/$MARKER"'
+```
+
+## MinIO bucket initialization
+
+The server uses the team's existing `pgsty/minio:RELEASE.2026-08-04T00-00-00Z` image. The one-shot initializer uses `pgsty/mc:RELEASE.2026-11-12T00-00-00Z`. It waits for MinIO readiness and creates the configured bucket with `mc mb --ignore-existing`. Re-running the initializer preserves the existing bucket policy and objects. Newly created buckets are private by default.
+
+With the `dc` PowerShell function above, pull and run the initializer against the healthy service.
+
+```powershell
+dc pull minio-init
+dc run --rm minio-init
+```
+
+To exercise new bucket creation and an object round trip, use a uniquely named temporary bucket. If validating restart behavior, restart MinIO in a disposable development stack.
+
+```powershell
+$testBucket = 'arenda-verify-' + [Guid]::NewGuid().ToString('N')
+dc run --rm -e "S3_BUCKET=$testBucket" minio-init
+dc run --rm -e "S3_BUCKET=$testBucket" minio-init
+dc run --rm -e "S3_BUCKET=$testBucket" --entrypoint /bin/sh minio-init -ec 'mc alias set arenda http://minio:9000 "$S3_ACCESS_KEY" "$S3_SECRET_KEY" >/dev/null; printf persisted | mc pipe "arenda/$S3_BUCKET/probe"; test "$(mc cat "arenda/$S3_BUCKET/probe")" = persisted'
+dc restart minio
+dc up -d --wait minio
+dc run --rm -e "S3_BUCKET=$testBucket" --entrypoint /bin/sh minio-init -ec 'mc alias set arenda http://minio:9000 "$S3_ACCESS_KEY" "$S3_SECRET_KEY" >/dev/null; test "$(mc cat "arenda/$S3_BUCKET/probe")" = persisted; mc rm "arenda/$S3_BUCKET/probe"; mc rb "arenda/$S3_BUCKET"'
 ```
 
 The team deployment keeps PostgreSQL 16 and the existing pgdata volume key. The published PostgreSQL port defaults to 55432, matching the backend branch. Use POSTGRES_PORT to override it and keep the credentials already configured in the database. The Compose migration helper and the backend Makefile target the same migration directory. To use the Makefile, set DATABASE_URL in the local environment file to the corresponding PostgreSQL DSN.
