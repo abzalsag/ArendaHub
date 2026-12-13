@@ -139,22 +139,26 @@ function App() {
       <header className="border-b border-gray-200 bg-white px-6 py-5">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-5">
           <div>
-            <h1 className="text-2xl font-bold text-blue-600">
+            <p className="text-2xl font-bold text-blue-600">
               Arenda Hub
-            </h1>
+            </p>
 
             <p className="text-sm text-gray-500">
               Student-to-Student Rental Marketplace
             </p>
           </div>
 
-          <nav className="flex flex-wrap gap-2">
+          <nav
+            aria-label="Main"
+            className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap"
+          >
             {navigation.map((item) => (
               <Button
                 key={item.id}
                 variant={
                   page === item.id ? 'primary' : 'secondary'
                 }
+                aria-current={page === item.id ? 'page' : undefined}
                 onClick={() => setPage(item.id)}
               >
                 {item.label}
@@ -168,50 +172,52 @@ function App() {
         Demo mode — Backend integration pending
       </div>
 
-      {page === 'rentals' && (
-        <main className="mx-auto max-w-6xl px-6 py-10">
-          <h2 className="mb-2 text-3xl font-bold">
-            My rentals
-          </h2>
+      <main>
+        {page === 'rentals' && (
+          <div className="mx-auto max-w-6xl px-6 py-10">
+            <h1 className="mb-2 text-3xl font-bold">
+              My rentals
+            </h1>
 
-          <p className="mb-8 text-gray-500">
-            Book products and manage your rental requests.
-          </p>
+            <p className="mb-8 text-gray-500">
+              Book products and manage your rental requests.
+            </p>
 
-          <div className="grid items-start gap-8 md:grid-cols-2">
-            <RentalBookingForm
-              productName="Canon EOS 2000D"
-              onSubmit={handleBooking}
-            />
+            <div className="grid items-start gap-8 md:grid-cols-2">
+              <RentalBookingForm
+                productName="Canon EOS 2000D"
+                onSubmit={handleBooking}
+              />
 
-            <RentalHistory rentals={rentals} />
+              <RentalHistory rentals={rentals} />
+            </div>
           </div>
-        </main>
-      )}
+        )}
 
-      {page === 'profile' && (
-        <UserProfile
-          user={user}
-          products={products}
-          onSave={setUser}
-        />
-      )}
+        {page === 'profile' && (
+          <UserProfile
+            user={user}
+            products={products}
+            onSave={setUser}
+          />
+        )}
 
-      {page === 'notifications' && (
-        <NotificationList
-          notifications={notifications}
-          onRead={markAsRead}
-          onReadAll={markAllAsRead}
-        />
-      )}
+        {page === 'notifications' && (
+          <NotificationList
+            notifications={notifications}
+            onRead={markAsRead}
+            onReadAll={markAllAsRead}
+          />
+        )}
 
-      {page === 'ai' && (
-        <AIAssistant
-          messages={messages}
-          onSend={handleSend}
-          isLoading={isLoading}
-        />
-      )}
+        {page === 'ai' && (
+          <AIAssistant
+            messages={messages}
+            onSend={handleSend}
+            isLoading={isLoading}
+          />
+        )}
+      </main>
     </div>
   )
 }

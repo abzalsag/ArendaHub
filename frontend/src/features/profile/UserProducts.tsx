@@ -1,3 +1,4 @@
+import EmptyState from '../../components/EmptyState'
 import type { UserProduct } from './types'
 
 interface UserProductsProps {
@@ -14,9 +15,10 @@ export default function UserProducts({
       </h2>
 
       {products.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-gray-300 bg-white p-8 text-center text-gray-500">
-          You have no listed products yet.
-        </div>
+        <EmptyState
+          title="No listings yet"
+          description="You have no listed products yet."
+        />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
           {products.map((product) => (
@@ -28,6 +30,7 @@ export default function UserProducts({
                 <img
                   src={product.imageUrl}
                   alt={product.title}
+                  loading="lazy"
                   className="h-40 w-full object-cover"
                 />
               )}

@@ -17,7 +17,7 @@ export default function AIAssistant({
   error,
 }: AIAssistantProps) {
   return (
-    <section className="mx-auto max-w-5xl p-6">
+    <section className="mx-auto max-w-5xl px-6 py-10">
       <h1 className="text-3xl font-bold text-gray-900">
         AI Assistant
       </h1>
@@ -26,7 +26,7 @@ export default function AIAssistant({
         Your personal rental assistant
       </p>
 
-      <div className="flex h-[600px] flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+      <div className="flex h-[70dvh] max-h-[600px] min-h-96 flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
         <div className="flex items-center gap-4 border-b border-gray-200 p-5">
           <div className="flex h-12 w-12 items-center justify-center rounded-full bg-blue-600 font-bold text-white">
             AI

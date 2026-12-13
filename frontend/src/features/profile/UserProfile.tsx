@@ -18,7 +18,7 @@ export default function UserProfile({
   const [isEditing, setIsEditing] = useState(false)
 
   return (
-    <div className="mx-auto max-w-6xl p-6">
+    <div className="mx-auto max-w-6xl px-6 py-10">
       <h1 className="mb-8 text-3xl font-bold">
         My profile
       </h1>

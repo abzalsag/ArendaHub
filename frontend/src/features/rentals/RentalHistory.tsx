@@ -1,4 +1,7 @@
 
+import EmptyState from '../../components/EmptyState'
+import ErrorState from '../../components/ErrorState'
+import Spinner from '../../components/Spinner'
 import RentalStatus from './RentalStatus'
 import type { RentalHistoryItem } from './types'
 
@@ -20,24 +23,16 @@ export default function RentalHistory({
       </h2>
 
       {isLoading ? (
-        <p role="status" className="py-10 text-center text-gray-500">
-          Loading rental history...
-        </p>
-      ) : error ? (
-        <p role="alert" className="rounded-xl bg-red-50 p-4 text-red-600">
-          {error}
-        </p>
-      ) : rentals.length === 0 ? (
-        <div className="rounded-2xl border border-dashed
-          border-gray-300 bg-white p-10 text-center">
-          <h3 className="font-semibold text-gray-900">
-            No rentals yet
-          </h3>
-
-          <p className="mt-2 text-sm text-gray-500">
-            Your rental history will appear here.
-          </p>
+        <div className="flex justify-center py-10">
+          <Spinner />
         </div>
+      ) : error ? (
+        <ErrorState message={error} />
+      ) : rentals.length === 0 ? (
+        <EmptyState
+          title="No rentals yet"
+          description="Your rental history will appear here."
+        />
       ) : (
         <div className="space-y-4">
           {rentals.map((rental) => (
@@ -51,6 +46,7 @@ export default function RentalHistory({
                 <img
                   src={rental.imageUrl}
                   alt={rental.productName}
+                  loading="lazy"
                   className="h-20 w-20 rounded-xl object-cover"
                 />
               )}
