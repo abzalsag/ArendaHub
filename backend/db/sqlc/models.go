@@ -8,7 +8,69 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
+
+type Category struct {
+	ID   int16
+	Slug string
+	Name string
+}
+
+type Listing struct {
+	ID          uuid.UUID
+	OwnerID     uuid.UUID
+	CategoryID  int16
+	Title       string
+	Description string
+	PricePerDay int32
+	Deposit     int32
+	City        string
+	Status      string
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
+type ListingImage struct {
+	ID        uuid.UUID
+	ListingID uuid.UUID
+	ObjectKey string
+	Position  int32
+	CreatedAt time.Time
+}
+
+type Notification struct {
+	ID          uuid.UUID
+	RecipientID uuid.UUID
+	RentalID    pgtype.UUID
+	Kind        string
+	Payload     []byte
+	ReadAt      pgtype.Timestamptz
+	CreatedAt   time.Time
+}
+
+type Rental struct {
+	ID             uuid.UUID
+	ListingID      uuid.UUID
+	OwnerID        uuid.UUID
+	RenterID       uuid.UUID
+	StartsAt       time.Time
+	EndsAt         time.Time
+	AgreedTotalKzt int64
+	Status         string
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+}
+
+type Review struct {
+	ID          uuid.UUID
+	RentalID    uuid.UUID
+	AuthorID    uuid.UUID
+	RecipientID uuid.UUID
+	Rating      int16
+	Body        pgtype.Text
+	CreatedAt   time.Time
+}
 
 type User struct {
 	ID           uuid.UUID

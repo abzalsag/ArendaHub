@@ -1,3 +1,4 @@
+import {t} from '../../translate'
 
 import type { ChatMessage as Message } from './types'
 
@@ -24,11 +25,11 @@ export default function ChatMessage({
         }`}
       >
         <p className="mb-1 text-xs font-semibold opacity-70">
-          {isUser ? 'You' : 'AI Assistant'}
+          {isUser ? t('Вы') : 'Jarvis'}
         </p>
 
         <p className="whitespace-pre-wrap break-words">
-          {message.content}
+          {t(message.content)}
         </p>
 
         <p className="mt-2 text-xs opacity-60">

@@ -1,3 +1,4 @@
+import {t} from '../../translate'
 
 import ChatHistory from './ChatHistory'
 import ChatInput from './ChatInput'
@@ -19,27 +20,21 @@ export default function AIAssistant({
   return (
     <section className="mx-auto max-w-5xl p-6">
       <h1 className="text-3xl font-bold text-gray-900">
-        AI Assistant
+        Jarvis
       </h1>
 
-      <p className="mb-6 mt-2 text-gray-500">
-        Your personal rental assistant
-      </p>
+      <p className="mb-6 mt-2 text-gray-500">{t('При включённой модели сообщение и публичный каталог передаются провайдеру ИИ.')} </p>
 
       <div className="flex h-[600px] flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
         <div className="flex items-center gap-4 border-b border-gray-200 p-5">
-          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-blue-600 font-bold text-white">
-            AI
-          </div>
+          <img src="/jarvis.png" alt="Джарвис" className="size-16 rounded-full" />
 
           <div>
             <h2 className="font-bold">
-              Arenda Hub Assistant
+              Jarvis
             </h2>
 
-            <p className="text-sm text-gray-500">
-              Rental support
-            </p>
+            <p className="text-sm text-gray-500">{t('Помощник по аренде')} </p>
           </div>
         </div>
 

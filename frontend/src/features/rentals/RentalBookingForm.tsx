@@ -25,12 +25,12 @@ export default function RentalBookingForm({
     event.preventDefault()
 
     if (!startDate || !endDate) {
-      setError('Please select both rental dates.')
+      setError('Выберите обе даты аренды.')
       return
     }
 
     if (endDate <= startDate) {
-      setError('End date must be after start date.')
+      setError('Дата окончания должна быть позже начала аренды.')
       return
     }
 
@@ -45,7 +45,7 @@ export default function RentalBookingForm({
         border border-gray-200 bg-white p-6 shadow-sm"
     >
       <h2 className="text-2xl font-bold text-gray-900">
-        Rental request
+        Заявка на аренду
       </h2>
 
       <p className="mt-2 text-gray-500">
@@ -58,7 +58,7 @@ export default function RentalBookingForm({
             htmlFor="rental-start"
             className="mb-2 block text-sm font-medium"
           >
-            Start date
+            Начало аренды
           </label>
 
           <input
@@ -79,7 +79,7 @@ export default function RentalBookingForm({
             htmlFor="rental-end"
             className="mb-2 block text-sm font-medium"
           >
-            End date
+            Конец аренды
           </label>
 
           <input
@@ -107,7 +107,7 @@ export default function RentalBookingForm({
           isLoading={isLoading}
           className="w-full"
         >
-          Send rental request
+          Отправить заявку
         </Button>
       </div>
     </form>

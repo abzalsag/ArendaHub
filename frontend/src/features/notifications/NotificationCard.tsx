@@ -1,3 +1,4 @@
+import {t} from '../../translate'
 
 import Button from '../../components/Button'
 import type { NotificationItem } from './types'
@@ -27,12 +28,12 @@ export default function NotificationCard({
             )}
 
             <h3 className="font-semibold text-gray-900">
-              {notification.title}
+              {t(notification.title)}
             </h3>
           </div>
 
           <p className="mt-2 text-sm text-gray-600">
-            {notification.message}
+            {t(notification.message)}
           </p>
 
           <p className="mt-3 text-xs text-gray-500">
@@ -41,7 +42,7 @@ export default function NotificationCard({
         </div>
 
         <span className="text-xs text-gray-500">
-          {notification.isRead ? 'Read' : 'Unread'}
+          {t(notification.isRead ? 'Прочитано' : 'Новое')}
         </span>
       </div>
 
@@ -50,9 +51,7 @@ export default function NotificationCard({
           variant="secondary"
           className="mt-4 text-sm"
           onClick={() => onRead(notification.id)}
-        >
-          Mark as read
-        </Button>
+        >{t('Отметить прочитанным')} </Button>
       )}
     </article>
   )

@@ -1,3 +1,4 @@
+import {t} from '../../translate'
 
 interface RentalStatusProps {
   status: string
@@ -24,7 +25,7 @@ export default function RentalStatus({
       className={`inline-flex rounded-full px-3 py-1
         text-xs font-semibold capitalize ${style}`}
     >
-      {status}
+      {{pending:'На рассмотрении',confirmed:t('Подтверждено'),active:'В аренде',completed:'Завершено',cancelled:'Отменено',rejected:'Отклонено'}[status] ?? status}
     </span>
   )
 }

@@ -1,0 +1,179 @@
+.brand {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: 15px;
+  object-fit: contain;
+  font-size: 21px;
+  font-weight: 800;
+}
+.partner,
+.chatnav {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: white;
+  border: 2px solid transparent;
+  padding: 14px;
+  border-radius: 19px;
+  text-align: left;
+  transition: border-color 0.18s;
+}
+.partner:hover,
+.partner[aria-pressed='true'] {
+  border-color: #4545de;
+  background: #f9f9ff;
+}
+.partner small {
+  display: block;
+  color: #525d77;
+  line-height: 1.25;
+  margin-top: 4px;
+}
+.jobhero {
+  padding: 36px;
+  border-radius: 26px;
+  background:
+    radial-gradient(circle at 95% 140%, #c8ff68 0 15%, transparent 15.2%),
+    radial-gradient(circle at 92% 150%, #8366ff 0 27%, transparent 27.3%),
+    linear-gradient(120deg, #211964, #5231de);
+  color: white;
+}
+.jobhero h1 {
+  font-size: clamp(25px, 4vw, 42px);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  margin: 12px 0;
+}
+.jobhero p {
+  max-width: 70%;
+}
+.seller {
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid #e8eaf1;
+}
+.seller .primary,
+.chatnav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 11px;
+  font-size: 14px;
+}
+.seller .primary:last-child,
+.chatnav {
+  background: #efefff;
+  color: #363bcc;
+  font-weight: 600;
+}
+.mapdemo {
+  height: 170px;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 18px;
+  position: relative;
+}
+.mapdemo svg:first-child {
+  width: 100%;
+  height: 100%;
+  transition: transform 0.25s;
+}
+.mapdemo svg:nth-child(2) {
+  position: absolute;
+  bottom: 50%;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.mapdemo small {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  background: #ffffffee;
+  padding: 4px 9px;
+  border-radius: 8px;
+}
+.inbox {
+  margin: auto;
+  width: min(460px, 94vw);
+  max-height: 90dvh;
+  padding: 22px;
+  border-radius: 24px;
+  color: #131e3d;
+}
+.inbox::backdrop {
+  background: #12183d7a;
+  backdrop-filter: blur(4px);
+}
+.messages {
+  margin: 16px 0;
+  height: min(40vh, 340px);
+  overflow: auto;
+}
+.messages p {
+  max-width: 85%;
+  width: fit-content;
+  padding: 10px 15px;
+  border-radius: 16px;
+  background: #f1f3f9;
+  margin: 9px 0;
+  overflow-wrap: anywhere;
+}
+.messages .mine {
+  background: #393dcc;
+  color: white;
+  margin-left: auto;
+}
+body:has(.inbox[open]) {
+  overflow: hidden;
+}
+header nav {
+  margin-left: auto;
+}
+header nav button {
+  font-size: 14px;
+}
+@media (max-width: 1090px) {
+  header nav {
+    order: 3;
+    width: 100%;
+    justify-content: space-between;
+  }
+  header .tools {
+    margin-left: auto;
+  }
+}
+@media (max-width: 760px) {
+  header nav {
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  }
+  header nav button {
+    font-size: 10px !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+  }
+  header > div {
+    gap: 10px !important;
+  }
+  header .tools {
+    gap: 5px;
+  }
+  .partner {
+    padding: 9px;
+    gap: 7px;
+    font-size: 14px;
+  }
+  .brand {
+    width: 38px;
+    height: 38px;
+  }
+  .jobhero {
+    padding: 20px;
+  }
+  .seller .primary {
+    padding: 10px 5px;
+  }
+}

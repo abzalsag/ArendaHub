@@ -1,3 +1,4 @@
+import {t} from '../../translate'
 
 import { useState } from 'react'
 import type { FormEvent } from 'react'
@@ -31,11 +32,11 @@ export default function ChatInput({
       className="flex gap-3 border-t border-gray-200 bg-white p-4"
     >
       <input
-        aria-label="Message"
-        type="text"
+        aria-label="Сообщение"
+        type="text" maxLength={2000}
         value={message}
         onChange={(event) => setMessage(event.target.value)}
-        placeholder="Ask AI Assistant..."
+        placeholder={t('Напишите Джарвису…')}
         disabled={isLoading}
         className="min-w-0 flex-1 rounded-xl border border-gray-300 px-4 py-3 outline-none focus:ring-2 focus:ring-blue-500"
       />
@@ -44,9 +45,7 @@ export default function ChatInput({
         type="submit"
         disabled={!message.trim()}
         isLoading={isLoading}
-      >
-        Send
-      </Button>
+      >{t('Отправить')} </Button>
     </form>
   )
 }
