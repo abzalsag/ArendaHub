@@ -1,0 +1,37 @@
+.market-head .market-bar{
+  margin:auto;width:min(100% - 40px,1240px);display:flex;align-items:center;gap:18px;padding:14px 0;
+}
+.market-wordmark{display:flex;align-items:center;gap:6px;font-size:24px;letter-spacing:-.06em;font-weight:850;color:#141838}
+.market-wordmark b{color:#483de1;font-weight:inherit}
+.market-menu{position:relative;flex:none}
+.market-menu summary{display:grid;place-items:center;list-style:none;cursor:pointer;background:#393dcc;color:white;border-radius:13px;width:43px;height:43px}
+.market-menu summary::-webkit-details-marker{display:none}
+.market-menu[open] summary,.market-menu summary:hover{background:#292ca7}
+.market-options{position:absolute;top:calc(100% + 10px);left:0;z-index:50;width:232px;padding:10px;border:1px solid #e5e8f2;border-radius:19px;background:white;box-shadow:0 12px 40px #161b4021}
+.market-options label,.market-options .chatnav{display:flex;align-items:center;width:100%;padding:10px 12px;gap:10px;font-size:14px;font-weight:600;border-radius:11px}
+.market-options label{margin-top:5px}
+.market-options select{margin-left:auto;cursor:pointer}
+@media(min-width:761px){
+ .market-head .market-bar nav.hub-nav{flex:1;flex-wrap:nowrap;min-width:0;width:auto;justify-content:space-between;gap:2px}
+ .market-head .hub-nav>*{white-space:nowrap}
+}
+@media(min-width:761px) and (max-width:1180px){
+ .market-head .market-bar{gap:10px}
+ .market-wordmark{font-size:20px}
+ .market-wordmark svg{width:34px}
+ .market-head .market-bar nav.hub-nav>*{padding-inline:4px;font-size:12px;gap:4px}
+}
+@media(min-width:761px) and (max-width:1030px){
+ .market-head .market-bar nav.hub-nav>*{flex-direction:column;justify-content:center;font-size:11px;padding:4px 2px}
+ .market-head .market-bar nav.hub-nav .spoilers{max-width:85px;white-space:normal!important}
+ .market-head .hub-nav img{width:22px;height:22px}
+ .market-menu summary{width:36px;height:36px}
+}
+@media(min-width:761px) and (max-width:885px){
+ .market-wordmark span{display:none}
+}
+@media(max-width:760px){
+ .market-head .market-bar{width:100%;padding:0;flex-wrap:wrap;justify-content:space-between;gap:8px}
+ .market-options{left:auto;right:0}
+ .market-head .market-bar nav.hub-nav{width:100%}
+}

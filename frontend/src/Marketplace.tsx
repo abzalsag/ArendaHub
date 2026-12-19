@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { useState, useEffect, useRef } from 'react'
 import {
   MapPin,
@@ -48,7 +49,7 @@ const paths = [
   'M5 28V12L13 21 20 12 27 21 35 12V28',
   'M6 11H34V17A4 4 0 0 0 34 25V31H6V25A4 4 0 0 0 6 17ZM22 11V15M22 20V22M22 27V31',
 ]
-function Logo({ name }: { name: string }) {
+export function Logo({ name }: { name: string }) {
   const n = [...stores, ...boards].indexOf(name)
   if (n === 4 || n === 5 || n === 10)
     return (
@@ -174,7 +175,7 @@ export function Jobs() {
       <div className="jobhero">
         <BriefcaseBusiness />
         <h1>
-          {l('Работа для студентов', 'Студенттерге жұмыс', 'Student jobs')}
+          {l('Работа для студентов', 'Студенттерге жұмыс', 'Student jobs')} · {jobs.flat().length}
         </h1>
         <p>
           {l(
@@ -198,7 +199,7 @@ export function Jobs() {
             }}
           >
             <Logo name={b} />
-            <b>{b}</b>
+            <b>{b}</b> <small>{jobs[boards.indexOf(b)].length}</small>
           </button>
         ))}
       </div>
@@ -220,7 +221,7 @@ export function Jobs() {
             aria-pressed={i === type}
             onClick={() => filter(i)}
           >
-            {k}
+            {k} · {jobs[boards.indexOf(board)].filter(name => !i || (name.startsWith('Стажёр') ? 2 : 1) === i).length}
           </button>
         ))}
       </div>
@@ -456,7 +457,8 @@ export function Inbox({ account }: { account: string }) {
     <>
       <button
         className="chatnav"
-        onClick={() => {
+        onClick={event => {
+          event.currentTarget.closest('details')?.removeAttribute('open')
           pick(undefined)
           dialog.current?.showModal()
         }}
@@ -464,7 +466,7 @@ export function Inbox({ account }: { account: string }) {
         <MessageCircle size={18} />
         {l('Чат', 'Чат', 'Chat')}
       </button>
-      <dialog className="inbox" ref={dialog}>
+      {createPortal(<dialog className="inbox" ref={dialog}>
         <div className="flex justify-between items-center">
           <button onClick={() => pick(undefined)}>
             {current ? '← ' : ''}
@@ -578,7 +580,7 @@ export function Inbox({ account }: { account: string }) {
             )}
           </p>
         )}
-      </dialog>
+      </dialog>, document.body)}
     </>
   )
 }

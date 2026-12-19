@@ -1,0 +1,25 @@
+.festival-tag,.festival-detail {
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  font-size:12px;
+  line-height:1.2;
+  font-weight:750;
+  padding:6px 9px;
+  border-radius:9px;
+}
+.festival-tag {
+  position:absolute;
+  top:15px;
+  left:15px;
+  z-index:1;
+  color:#fff;
+  background:linear-gradient(115deg,#d12a42,#e44012);
+  box-shadow:0 3px 8px #b624221f;
+}
+.festival-detail {
+  color:#a42616;
+  background:#fff0e6;
+  margin-bottom:10px;
+}
+.festival-detail svg{flex:none}

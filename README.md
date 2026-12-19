@@ -31,9 +31,9 @@ docker compose --env-file .env -f deployments/docker-compose.yml up -d --wait po
 set -a
 source .env
 set +a
-psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/db/seeds/demo.sql -f backend/db/seeds/holiday.sql -f backend/db/seeds/partners.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/db/seeds/demo.sql -f backend/db/seeds/holiday.sql -f backend/db/seeds/partners.sql -f backend/db/seeds/showcase.sql -f backend/db/seeds/collections.sql
 (cd backend && HTTP_ADDR=127.0.0.1:8087 go run ./cmd/api) &
-python3 jarvis/server.py &
+jarvis/.venv/bin/python jarvis/server.py &
 (cd frontend && npm run dev)
 ```
 
@@ -41,5 +41,5 @@ The seed is repeatable. Demo owners have disabled passwords. Bookings are local 
 All store listings and job offers are fictional. Store data comes from partners.sql. Student jobs are local fixtures in Marketplace.tsx. Chats are per-profile local simulations. Calls and maps do not connect to real services.
 Equipment photos are from the local Fibonacci project. Check reuse rights before publishing.
 
-Jarvis uses Python 3.9+ standard library. Set OPENAI_API_KEY in the server environment before starting Python for Chat Completions. Optional OPENAI_MODEL (default gpt-4o-mini), OPENAI_BASE_URL (default https://api.openai.com/v1). Never use a VITE_ prefix for keys. Only use trusted endpoints.
+On Apple Silicon with Python 3.11, run `sh jarvis/setup-local.sh` once before the first launch. OpenJarvis OrchestratorAgent handles local Jarvis chat with the last six messages from the current session. Rental keywords trigger the read-only search_rentals tool. SimpleAgent ranks up to six catalog candidates using local MLX Qwen2.5-0.5B-Instruct. The first request loads the model. Local search remains available with `python3 jarvis/server.py` if dependencies or weights are missing. A configured OpenAI key takes priority. Set OPENAI_API_KEY in the server environment before starting Python for Chat Completions. Optional OPENAI_MODEL (default gpt-4o-mini), OPENAI_BASE_URL (default https://api.openai.com/v1). Never use a VITE_ prefix for keys. Only use trusted endpoints.
 Each request sends the current question and up to 150 public items to the configured provider. Without a key or on provider failure, Jarvis ranks items locally. Keep this unauthenticated development service and Vite on loopback.

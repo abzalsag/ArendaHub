@@ -1,4 +1,5 @@
 import {t} from '../../translate'
+import { l } from '../../market'
 
 import ChatHistory from './ChatHistory'
 import ChatInput from './ChatInput'
@@ -20,10 +21,10 @@ export default function AIAssistant({
   return (
     <section className="mx-auto max-w-5xl p-6">
       <h1 className="text-3xl font-bold text-gray-900">
-        Jarvis
+        Jarvis · OpenJarvis
       </h1>
 
-      <p className="mb-6 mt-2 text-gray-500">{t('При включённой модели сообщение и публичный каталог передаются провайдеру ИИ.')} </p>
+      <p className="mb-6 mt-2 text-gray-500">{l('Задайте вопрос или укажите товар и бюджет. При подключении OpenAI вопрос и каталог передаются провайдеру.', 'Сұрақ қойыңыз немесе тауар мен бюджетті жазыңыз. OpenAI қосылса, сұрақ пен каталог провайдерге жіберіледі.', 'Ask a question or enter an item and budget. If OpenAI is enabled, it receives the question and catalog.')} </p>
 
       <div className="flex h-[600px] flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
         <div className="flex items-center gap-4 border-b border-gray-200 p-5">

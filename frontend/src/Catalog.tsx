@@ -1,32 +1,55 @@
+import GiftBadge from './GiftBadge'
+import { festivalItems, festivalName } from './festival'
 import { t } from './translate'
-import { Stores } from './Marketplace'
+import { Logo, Stores } from './Marketplace'
 import { stores, l } from './market'
 import { Hero, Like, Product } from './Shop'
 import type { RentalHistoryItem } from './features/rentals/types'
-import { Store, LayoutGrid, Search, ChevronDown } from 'lucide-react'
-import { useState, useEffect } from 'react'
+import { ArrowRight, Search, ChevronDown } from 'lucide-react'
+import { useState, useEffect, useId } from 'react'
 import { productPhoto, details, categories, type Item } from './products'
+import './catalog.css'
+import {sectionFor, sectionLabel} from './sections'
+import './department.css'
+
+// Coordinates in the transparent 4 × 3 category artwork.
+const tiles = [
+  ['transport',0,0], ['electronics',1,0], ['sports',2,0], ['kitchen',3,0],
+  ['tools',0,1], ['books',1,1], ['clothing',2,1], ['jewelry',3,1],
+  ['other',0,2], ['jobs',1,2],
+] as const
+
 export default function Catalog({
+  recent, onView, jobs,
   favorites,
   only,
   toggle,
   pay,
   history,
-  ask,
+  openClub, club,
   auto,
   all,
 }: {
+  recent: string[]
+  onView: (id:string) => void
+  jobs: () => void
   favorites: string[]
   only: boolean
   toggle: (id: string) => void
   pay: (r: RentalHistoryItem) => void
   history: () => void
-  ask: () => void
+  openClub: () => void
+  club: boolean
   auto: boolean
   all: () => void
 }) {
   const [selected, select] = useState<Item | null>(null)
   function open(i: Item) {
+    if (inside) {
+      remember()
+      window.history.pushState({catalog: session, product: i.id}, '')
+    }
+    onView(i.id)
     select(i)
     window.scrollTo(0, 0)
   }
@@ -65,15 +88,81 @@ export default function Catalog({
     })
     return () => controller.abort()
   }, [])
-  const [category, setCategory] = useState('')
+  const [category, changeCategory] = useState('')
+  const [section, setSection] = useState('')
+  const [max, setMax] = useState('')
+  const [sort, setSort] = useState('')
+  const inside = !!category && !external && !only
   const [selection, setSelection] = useState('')
+  const session = useId()
+  function remember(){
+    window.history.replaceState({catalog:session,category,section,max,sort,query,city,top:window.scrollY},'')
+  }
+  useEffect(()=>{
+    function restore(event:PopStateEvent){
+      const state=event.state
+      if (state?.catalog!==session) return
+      if(state.product){
+        select(items.find(i=>i.id===state.product) ?? null)
+        return
+      }
+      select(null)
+      changeCategory(state.category)
+      setSection(state.section)
+      setMax(state.max)
+      setSort(state.sort)
+      setQuery(state.query)
+      setCity(state.city)
+      setExternal(!!state.external)
+      pick('')
+      setSelection('')
+      requestAnimationFrame(()=>window.scrollTo(0,state.top))
+    }
+    window.addEventListener('popstate',restore)
+    return ()=>window.removeEventListener('popstate',restore)
+  },[session,items])
+  function setCategory(slug:string){
+    if (slug && !only && !external && slug !== category) {
+      remember()
+      window.history.pushState({catalog:session,category:slug,section:'',max:'',sort:'',query:'',city:'',top:0},'')
+    }
+    changeCategory(slug)
+    setSection('')
+    setMax('')
+    setSort('')
+  }
+  function drill(name:string){
+    if(name && name!==section){
+      remember()
+      window.history.pushState({catalog:session,category,section:name,max:'',sort:'',query,city,top:0},'')
+    }
+    setSection(name)
+    setMax('')
+    setSort('')
+    window.scrollTo(0,0)
+  }
   function choose(value: string) {
     setExternal(false)
+    pick('')
     setQuery('')
     setCity('')
     setCategory('')
     setSelection(value)
-    document.getElementById('offers')?.scrollIntoView({ behavior: 'smooth' })
+    document.getElementById('results')?.scrollIntoView({ behavior: 'smooth' })
+  }
+  const platformTitle = l('Товары с других платформ','Басқа платформалардағы тауарлар','Items from other platforms')
+  function platforms(show:boolean){
+    if(show) {
+      remember()
+      window.history.pushState({catalog:session,external:true,category:'',section:'',max:'',sort:'',query:'',city:'',top:0},'')
+    }
+    setExternal(show)
+    pick('')
+    setSelection('')
+    setCategory('')
+    setCity('')
+    setQuery('')
+    window.scrollTo(0,0)
   }
   if (selected)
     return (
@@ -84,12 +173,13 @@ export default function Catalog({
         open={open}
         active={favorites.includes(selected.id)}
         toggle={() => toggle(selected.id)}
-        back={() => select(null)}
+        back={() => inside && window.history.state?.product ? window.history.back() : select(null)}
         pay={pay}
+        club={club}
         history={history}
       />
     )
-  const shown = items.filter(
+  const matches = items.filter(
     (i) =>
       (only
         ? favorites.includes(i.id)
@@ -99,10 +189,8 @@ export default function Catalog({
             (!store || i.owner.full_name === store)
           : !i.id.startsWith('ae500000-')) &&
       (!selection ||
-        (selection === 'party'
-          ? /Xbox|PlayStation|Nintendo|JBL|Гитара|Board Games|Projector|TV|Телевизор/.test(
-              i.title,
-            )
+        (selection === 'festival'
+          ? festivalItems.has(i.title)
           : /Canon|Watch|Гитара|JBL|Switch|Sony|Air|Кофемашина/.test(
               i.title,
             ))) &&
@@ -121,6 +209,18 @@ export default function Catalog({
         .toLowerCase()
         .includes(query.trim().toLowerCase()),
   )
+  const labelOf = (key:string) => sectionLabel(category,key)
+  const pool = inside ? items.filter(i=> !i.id.startsWith('ae500000-') && i.category.slug === category) : []
+  const groups = new Map<string,Item[]>()
+  for (const item of pool) {
+    const key = sectionFor(category,item.title)
+    if (!groups.has(key)) groups.set(key,[])
+    groups.get(key)!.push(item)
+  }
+  const viewed = recent.map(id=>items.find(i=>i.id===id)).filter((i):i is Item=>!!i).slice(0,3)
+  const shown = matches.filter(i=>(!section || sectionFor(category,i.title)===section) && (!max || i.price_per_day<=Number(max)))
+  if(sort) shown.sort((a,b)=>(a.price_per_day-b.price_per_day)*(sort==='asc'?1:-1))
+  const clear = () => {setMax('');setCity('');setQuery('');setSort('')}
   return (
     <main className="mx-auto max-w-7xl px-5 pb-16 pt-6">
       {only ? (
@@ -128,17 +228,15 @@ export default function Catalog({
           <h1 className="text-3xl font-bold">{t('Избранное')}</h1>
           <button onClick={all}>{t('В каталог →')}</button>
         </div>
-      ) : (
-        <Hero auto={auto} choose={choose} ask={ask} />
-      )}
-      <section id="offers" className="mt-5">
+      ) : null}
+      <section id="offers" className="catalog-search">
         {
-          <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-white p-2 pl-4 text-slate-800 shadow-sm">
+          <form onSubmit={(event) => {event.preventDefault(); document.getElementById('results')?.scrollIntoView({behavior: 'smooth'})}} className="flex flex-wrap items-center gap-2 rounded-2xl bg-white p-2 pl-4 text-slate-800 shadow-sm">
             <Search size={20} className="text-indigo-600" />
             <input
               type="search"
               aria-label={t('Поиск')}
-              className="min-w-40 flex-1 p-3"
+              className="min-w-0 flex-1 p-3"
               placeholder={t('Название, описание или владелец')}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -147,7 +245,7 @@ export default function Catalog({
               className="rounded-xl bg-[#f3f6fc] px-4 py-3"
               aria-label={t('Категория')}
               value={category}
-              onChange={(e) => setCategory(e.target.value)}
+              onChange={(e) => {setCategory(e.target.value); setSelection('')}}
             >
               <option value="">{t('Все категории')}</option>
               {Object.entries(categories)
@@ -182,37 +280,117 @@ export default function Catalog({
                   <option key={c}>{c}</option>
                 ))}
             </select>
-          </div>
+            <button type="submit" className="rounded-xl bg-indigo-600 px-5 py-3 font-semibold text-white">{l('Найти','Іздеу','Search')}</button>
+          </form>
         }
       </section>
-      {!only && (
-        <div className="my-6 flex flex-wrap gap-2 font-semibold">
-          {['Arenda Hub', 'Объявления на других платформах'].map((label, n) => (
-            <button
-              key={t(label)}
-              aria-pressed={external === !!n}
-              className="flex items-center gap-2 cursor-pointer rounded-full bg-white px-5 py-3 aria-pressed:bg-[#131e3d] aria-pressed:text-white"
-              onClick={() => {
-                setExternal(!!n)
-                pick('')
-                setCategory('')
-                setCity('')
-                setQuery('')
-                setSelection('')
-              }}
-            >
-              {n ? <Store size={20} /> : <LayoutGrid size={20} />}
-              {t(label)}
+      {!only && !inside && !external && (
+        <>
+          <Hero auto={auto} choose={choose} openClub={openClub} club={club} />
+          <nav className="category-showcase" aria-label={t('Все категории')}>
+            {tiles.map(([slug, col, row]) => (
+              <button type="button" key={slug} aria-pressed={category === slug && !external}
+                onClick={() => {
+                  if (slug === 'jobs') return jobs()
+                  setExternal(false)
+                  pick('')
+                  setSelection('')
+                  setQuery('')
+                  setCategory(slug)
+                  setCity('')
+                  window.scrollTo(0,0)
+                }}>
+                <span>{slug === 'jobs' ? l('Работа и подработка', 'Жұмыс және қосымша табыс', 'Jobs and internships') : t(categories[slug])}</span>
+                <i aria-hidden="true" className="category-art"
+                  style={{backgroundPosition: (col * 100 / 3) + '% ' + [0,48.5,97][row] + '%'}} />
+              </button>
+            ))}
+            <button type="button" className="other-platforms" onClick={()=>platforms(true)}>
+              <strong>{platformTitle}</strong>
+              <div className="platform-marks" aria-hidden="true">
+                {stores.map(name=><Logo key={name} name={name} />)}
+              </div>
+              <ArrowRight size={22} aria-hidden="true" />
             </button>
-          ))}
-        </div>
+          </nav>
+        </>
       )}
+      {inside && (
+        <section className="department">
+          <nav>
+            <button onClick={()=>{clear();setCategory('')}}>{t('Каталог')}</button>
+            <span>›</span>
+            <button onClick={()=>drill('')}>{t(categories[category])}</button>
+            {section && <> <span>›</span> {labelOf(section)}</>}
+          </nav>
+          <h1>{section ? labelOf(section) : t(categories[category])} <small>{section ? shown.length : pool.length}</small></h1>
+          {!section && <>
+            <div className="dep-tiles">
+              {[...groups].map(([label,rows])=>
+                <button key={label} onClick={()=>drill(label)}>
+                  <span>{labelOf(label)}</span>
+                  <small>{rows.length}</small>
+                  <div aria-hidden="true">{productPhoto(rows[0].title)}</div>
+                </button>
+              )}
+            </div>
+            <div className="dep-info">
+              <section>
+                <h2>{l('По разделам','Бөлімдер бойынша','Browse by section')}</h2>
+                <div className="dep-index">
+                  {[...groups].map(([label,rows])=>
+                    <button key={label} onClick={()=>drill(label)}>
+                      {labelOf(label)}<small>{l('от','бастап','from')} {Math.min(...rows.map(i=>i.price_per_day)).toLocaleString('ru')} ₸ {t('/ сутки')}</small>
+                    </button>
+                  )}
+                </div>
+              </section>
+              <section>
+                <h2>{viewed.length ? l('Вы смотрели','Сіз қараған тауарлар','Recently viewed') : l('Из этой категории','Осы санаттан','In this category')}</h2>
+                {(viewed.length ? viewed : pool.slice(0,2)).map(i=>
+                  <button key={i.id} className="recent-item" onClick={()=>open(i)}>
+                    <div>{productPhoto(i.title)}</div>
+                    <span>{t(i.title)}<small>{i.price_per_day.toLocaleString('ru')} ₸ {t('/ сутки')} · {i.city}</small></span>
+                  </button>
+                )}
+              </section>
+            </div>
+          </>}
+        </section>
+      )}
+      <div className={section ? 'dep-columns' : ''}>
+      {section && <aside className="dep-side">
+        <button onClick={()=>drill('')}>‹ {t(categories[category])}</button>
+        {[...groups].map(([name,rows])=><button key={name} aria-pressed={name===section} onClick={()=>drill(name)}>{labelOf(name)} · {rows.length}</button>)}
+      </aside>}
+      <div className="min-w-0">
+      {inside && <div className="dep-controls">
+        <label>{l('Цена до','Ең жоғары баға','Max price')} ₸
+          <input type="number" min="0" placeholder="10 000" value={max} onChange={e=>setMax(e.target.value)}/>
+        </label>
+        <select aria-label={l('Сортировка','Сұрыптау','Sort')} value={sort} onChange={e=>setSort(e.target.value)}>
+          <option value="">{l('По умолчанию','Әдепкі рет','Default order')}</option>
+          <option value="asc">{l('Сначала дешевле','Алдымен арзан','Lowest price')}</option>
+          <option value="desc">{l('Сначала дороже','Алдымен қымбат','Highest price')}</option>
+        </select>
+        <button onClick={clear}>{l('Сбросить','Тазарту','Reset')}</button>
+      </div>}
+      <div id="results" className="scroll-mt-5 flow-root">
+      {category && !inside && (
+        <button className="mt-5 rounded-full bg-indigo-100 px-4 py-2 font-semibold text-indigo-800"
+          onClick={() => setCategory('')}>{t(categories[category])} ×</button>
+      )}
+      </div>
+      {external && <section className="department">
+        <nav><button onClick={()=>platforms(false)}>{t('Каталог')}</button> › {platformTitle}</nav>
+        <h1>{platformTitle} <small>{shown.length}</small></h1>
+      </section>}
       {selection && !external && (
         <button
           className="mb-3 rounded-full bg-indigo-100 px-4 py-2 cursor-pointer"
           onClick={() => setSelection('')}
         >
-          {t(selection === 'party' ? 'К празднику' : 'Идеи подарков')} ×
+          {selection === 'festival' ? festivalName() : t('Идеи подарков')} ×
         </button>
       )}
 
@@ -240,7 +418,8 @@ export default function Catalog({
           ? l('Найдено', 'Табылды', 'Results') + ' ' + shown.length
           : t('Ничего не найдено')}
       </p>
-      <div className="grid items-start gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      {inside && !shown.length && !status && <button className="mb-4 text-indigo-700" onClick={clear}>{l('Сбросить фильтры','Сүзгілерді тазарту','Reset filters')}</button>}
+      <div className={section ? 'department-list' : 'grid items-stretch gap-5 sm:grid-cols-2 lg:grid-cols-4'}>
         {shown.map((i) => (
           <article
             key={i.id}
@@ -253,7 +432,8 @@ export default function Catalog({
               active={favorites.includes(i.id)}
               toggle={() => toggle(i.id)}
             />
-            {productPhoto(i.title)}
+            <GiftBadge title={i.title} />
+            <div className="rental-photo">{productPhoto(i.title)}</div>
             <span className="text-sm text-slate-500">
               {i.city} · {i.owner.full_name}
             </span>
@@ -294,6 +474,8 @@ export default function Catalog({
             </button>
           </article>
         ))}
+      </div>
+      </div>
       </div>
     </main>
   )

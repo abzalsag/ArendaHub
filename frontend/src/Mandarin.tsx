@@ -1,3 +1,4 @@
+import { l } from './market'
 import { t } from './translate'
 import { useRef, useState, useEffect } from 'react'
 import { X, RotateCcw } from 'lucide-react'
@@ -152,6 +153,59 @@ function animate(canvas: HTMLCanvasElement) {
   return () => cancelAnimationFrame(frame)
 }
 
+// Orthographic rendering of a lobed, flattened citrus surface with peel bump mapping.
+function Citrus({seed}:{seed:number}){
+  const surface=useRef<HTMLCanvasElement>(null)
+  useEffect(()=>{
+    const ctx=surface.current!.getContext('2d')!
+    const pixels=ctx.createImageData(200,210)
+    const height=(x:number,y:number)=>{
+      const z=Math.sqrt(Math.max(0,1-x*x-y*y))
+      const a=Math.atan2(x,z)
+      return z*(1+.013*Math.cos(10*a+seed))-.12*Math.exp(-20*(x*x+(y+.86)**2))
+    }
+    for(let j=0;j<210;j++) for(let i=0;i<200;i++){
+      const x=(i-100)/94, y=(j-123)/82
+      if(x*x+y*y>=1)continue
+      const rough=Math.sin((i*13+j*137+seed)*22.93)*.09
+      const nx=(height(x-.005,y)-height(x+.005,y))*100+rough
+      const ny=(height(x,y-.005)-height(x,y+.005))*115+rough
+      const len=Math.hypot(nx,ny,1)
+      const diffuse=Math.max(0,(-.45*nx-.66*ny+.61)/len)
+      const highlight=Math.pow(Math.max(0,(-.26*nx-.38*ny+.887)/len),34)
+      const k=4*(j*200+i)
+      pixels.data[k]=192+100*diffuse+rough*100
+      pixels.data[k+1]=52+112*diffuse+73*highlight+rough*125
+      pixels.data[k+2]=4+16*diffuse+140*highlight
+      pixels.data[k+3]=255
+    }
+    ctx.putImageData(pixels,0,0)
+    ctx.save()
+    ctx.translate(100,53)
+    ctx.scale(seed===1?-1:1,1)
+    ctx.fillStyle='#665122'
+    ctx.fillRect(-4,-18,8,18)
+    const leaf=ctx.createLinearGradient(30,-45,43,-4)
+    leaf.addColorStop(0,'#d7f888')
+    leaf.addColorStop(.45,'#62a82b')
+    leaf.addColorStop(1,'#174416')
+    ctx.fillStyle=leaf
+    ctx.beginPath()
+    ctx.moveTo(0,-8)
+    ctx.bezierCurveTo(8,-45,53,-49,82,-42)
+    ctx.bezierCurveTo(67,-8,30,4,0,-8)
+    ctx.fill()
+    ctx.strokeStyle='#def39988'
+    ctx.lineWidth=2
+    ctx.beginPath()
+    ctx.moveTo(0,-8)
+    ctx.quadraticCurveTo(33,-28,66,-37)
+    ctx.stroke()
+    ctx.restore()
+  },[seed])
+  return <canvas ref={surface} width="200" height="210" aria-hidden="true"/>
+}
+
 export default function Mandarin() {
   const dialog = useRef<HTMLDialogElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -161,19 +215,21 @@ export default function Mandarin() {
   }, [run])
   return (
     <>
-      {['слева', 'справа'].map((side, i) => (
+      <div className="citrus-cluster">
+      {[0,1,2].map(i => (
         <button
-          key={side}
-          aria-label={'Открыть мандарин ' + side}
+          key={i}
+          aria-label={l('Открыть мандарин','Мандаринді ашу','Open mandarin') + ' ' + (i+1)}
           className={'fruit fruit' + i}
           onClick={() => {
             dialog.current?.showModal()
             start(1)
           }}
         >
-          <i />
+          <Citrus seed={i}/>
         </button>
       ))}
+      </div>
       <dialog
         className="party"
         ref={dialog}
