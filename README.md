@@ -1,35 +1,34 @@
 # Arenda Hub
 
-[English](README.md) · [Русский](README.ru.md) · [Қазақша](README.kz.md)
+![Новогодняя иллюстрация Arenda Hub 2027](docs/images/arenda-hub-2027.png)
 
-![Arenda Hub 2027](docs/images/arenda-hub-2027.png)
+Arenda Hub — студенческая площадка аренды в Казахстане. Здесь можно найти ноутбук для презентации или лыжи на выходные, сравнить цены за сутки в тенге и узнать размер залога.
 
-Arenda Hub is a student rental marketplace in Kazakhstan. Find a laptop for a presentation or skis for the weekend, compare daily rates in tenge and check the deposit before contacting the owner.
-## Explore the demo
+## Что попробовать
 
-- **Rentals.** Filter by city and category, open a listing, check the pickup map and save similar items. Browse Bella Donna, Pascal, Shredder.kz and AlmatyGo alongside other platforms.
-- **Student jobs.** Explore internships and part-time work under rEvent, hh.kz, Kaspi Job, Halyk Jumys and Enbek.kz.
-- **Jarvis.** Try “Find a laptop in Almaty under 10,000 ₸ a day.” Switch between English, Russian and Kazakh in the menu.
+- **Аренда.** Выберите город и категорию, откройте карточку, найдите место выдачи на карте и добавьте товар в избранное. В каталоге есть Bella Donna, Pascal, Shredder.kz, AlmatyGo и другие площадки.
+- **Работа для студентов.** Посмотрите примеры стажировок и подработок на rEvent, hh.kz, Kaspi Job, Halyk Jumys и Enbek.kz.
+- **Jarvis.** Спросите «Найди ноутбук в Алматы до 10 000 ₸ в сутки». В меню можно выбрать русский, казахский или английский язык.
 
-> Listings and jobs are fictional. Bookings, payments, chats, calls and Payda Club points are simulated. No money changes hands.
+> Объявления и вакансии вымышлены. Бронирование, оплата, чат, звонки и бонусы «Пайда Club» работают в деморежиме. Деньги не списываются.
 
-## Technology
+## Технологии
 
-| Layer | Tools |
+| Компонент | Технологии |
 | --- | --- |
-| Frontend | React, TypeScript, Vite, Tailwind CSS, Lucide |
-| Backend | Go 1.26, pgx, JWT, bcrypt |
-| Database | PostgreSQL, golang-migrate, Docker Compose |
+| Интерфейс | React, TypeScript, Vite, Tailwind CSS, Lucide |
+| Серверная часть | Go 1.26, pgx, JWT, bcrypt |
+| База данных | PostgreSQL, golang-migrate, Docker Compose |
 | Jarvis | Python 3.11, OpenJarvis, MLX, Qwen2.5 |
-| Optional services | Redis, MinIO |
+| Дополнительные сервисы | Redis, MinIO |
 
-## Run locally on macOS or Linux
+## Запуск на macOS и Linux
 
-Start Docker with Compose v2. Install Go 1.26, Node.js 22.12+ with npm and Python 3.11. Start each terminal in the folder containing this README. **Already set up? Skip to step 2.**
+Запустите Docker с Compose v2. Установите Go 1.26, Node.js 22.12+ с npm и Python 3.11. Каждый терминал открывайте в папке с этим README. **Если проект уже настроен, переходите к шагу 2.**
 
-### 1. First setup only
+### 1. Первая настройка
 
-For a new installation, generate local credentials. This command refuses to overwrite an existing `.env`. Keep that file out of Git.
+Создайте локальные пароли. Команда не перезапишет существующий файл `.env`. Не добавляйте его в Git.
 
 ```bash
 python3 - <<'PY'
@@ -46,7 +45,7 @@ with Path(".env").open("x") as out:
 PY
 ```
 
-On a **fresh database**, apply migrations, load the five demo datasets and install frontend dependencies. For an existing database, check the [migration guide](docs/database/migration-guide.md) first.
+Для **новой базы** примените миграции, загрузите пять наборов демоданных и установите зависимости интерфейса. Для существующей базы сначала сверьтесь с [инструкцией по миграциям](docs/database/migration-guide.md).
 
 ```bash
 (
@@ -62,9 +61,9 @@ On a **fresh database**, apply migrations, load the five demo datasets and insta
 )
 ```
 
-### 2. Start after each restart
+### 2. Запуск после перезагрузки
 
-Open three terminals and leave them running. Start the API first.
+Откройте три терминала и оставьте их работать. Сначала запустите API.
 
 **1 · PostgreSQL + Go API**
 
@@ -83,37 +82,37 @@ HTTP_ADDR=127.0.0.1:8087 go run ./cmd/api
 python3 jarvis/server.py
 ```
 
-**3 · Frontend**
+**3 · Интерфейс**
 
 ```bash
 cd frontend
 npm run dev -- --host 127.0.0.1 --port 5187 --strictPort
 ```
 
-Open [Arenda Hub](http://127.0.0.1:5187). If the catalog is empty, check [API health](http://127.0.0.1:8087/healthz) and the seed output. To stop, press Ctrl+C in each terminal, then run this from the project root.
+Откройте [Arenda Hub](http://127.0.0.1:5187). Если каталог пуст, проверьте [состояние API](http://127.0.0.1:8087/healthz) и вывод загрузки демоданных. Для остановки нажмите Ctrl+C в каждом терминале и выполните команду из корня проекта.
 
 ```bash
 docker compose --env-file .env -f deployments/docker-compose.yml stop postgres
 ```
 
-### Optional local AI
+### Локальная модель по желанию
 
-The basic server supports keyword search without a key. On Apple Silicon, run `sh jarvis/setup-local.sh` once, then replace the second terminal command with `jarvis/.venv/bin/python jarvis/server.py` for OpenJarvis. If set, `OPENAI_API_KEY` takes priority and sends the question and public catalog to the configured provider. Keep keys on the server, never in `VITE_*`.
+Базовый поиск по ключевым словам работает без ключа API. На Mac с Apple Silicon один раз выполните `sh jarvis/setup-local.sh`, затем во втором терминале запускайте OpenJarvis командой `jarvis/.venv/bin/python jarvis/server.py`. Если задан `OPENAI_API_KEY`, вопрос и открытый каталог отправляются выбранному провайдеру. Храните ключ только на сервере, без префикса `VITE_`.
 
-## Contributors
+## Кто что сделал
 
-Selected contributions from Git history. The last row covers a separate branch.
+Примеры работ из истории Git. Последняя строка относится к отдельной ветке.
 
-| Contributor | Work | Commit |
+| Участник | Вклад | Коммит |
 | --- | --- | --- |
-| abzal / abzalsag | Go API, frontend integration, demo catalog and Jarvis | `554cfd6`, `6c79be8`, `06d7abe` |
-| Sagyndyk Albina / sagyndykqyzy | Database migrations, Docker setup and MinIO initialization | `88f532a`, `edab229` |
-| Shugyla Doltay | Reusable rental, profile, notification and assistant components | `2c1b8de` |
-| Alua Doltay | Merged the secondary frontend in PR #5 | `d6f0ad9` |
-| Alimbay Azhar | Frontend improvements and API layer on `feature/frontend01` | `bd9c8ae` |
+| abzal / abzalsag | Go API, интеграция интерфейса, демокаталог и Jarvis | `554cfd6`, `6c79be8`, `06d7abe` |
+| Sagyndyk Albina / sagyndykqyzy | Миграции базы, настройка Docker и инициализация MinIO | `88f532a`, `edab229` |
+| Shugyla Doltay | Компоненты аренды, профиля, уведомлений и чата с ассистентом | `2c1b8de` |
+| Alua Doltay | Объединение ветки дополнительного интерфейса в PR #5 | `d6f0ad9` |
+| Alimbay Azhar | Улучшения интерфейса и слой API в ветке `feature/frontend01` | `bd9c8ae` |
 
-## Technical guides
+## Документация
 
-[ERD](docs/database/er-diagram.md) · [SQL](docs/database/schema.md) · [Migrations](docs/database/migration-guide.md) · [DataGrip](docs/database/datagrip-setup.md) · [Docker / PowerShell](docs/architecture/infrastructure.md)
+[Схема связей](docs/database/er-diagram.md) · [Структура базы данных](docs/database/schema.md) · [Миграции](docs/database/migration-guide.md) · [DataGrip](docs/database/datagrip-setup.md) · [Docker / PowerShell](docs/architecture/infrastructure.md)
 
-Equipment photos come from the Fibonacci project. Check usage rights before publishing.
+Фотографии техники взяты из проекта Fibonacci. Перед публикацией проверьте права на использование.
