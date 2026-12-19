@@ -1,3 +1,4 @@
+import {t} from '../../translate'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import Button from '../../components/Button'
@@ -19,10 +20,10 @@ export default function ProfileEditForm({
   const [form, setForm] = useState(user)
 
   const fields = [
-    { name: 'fullName', label: 'Full name', type: 'text' },
-    { name: 'email', label: 'Email', type: 'email' },
-    { name: 'phone', label: 'Phone', type: 'tel' },
-    { name: 'university', label: 'University', type: 'text' },
+    { name: 'fullName', label: 'Имя и фамилия', type: 'text' },
+    { name: 'email', label: 'Электронная почта', type: 'email' },
+    { name: 'phone', label: 'Телефон', type: 'tel' },
+    { name: 'university', label: 'Университет', type: 'text' },
   ] as const
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -35,12 +36,12 @@ export default function ProfileEditForm({
       onSubmit={handleSubmit}
       className="space-y-4 rounded-2xl border border-gray-200 bg-white p-6"
     >
-      <h2 className="text-2xl font-bold">Edit profile</h2>
+      <h2 className="text-2xl font-bold">{t('Изменить профиль')}</h2>
 
       {fields.map((field) => (
         <label key={field.name} className="block">
           <span className="mb-2 block text-sm font-medium">
-            {field.label}
+            {t(field.label)}
           </span>
 
           <input
@@ -59,13 +60,9 @@ export default function ProfileEditForm({
       ))}
 
       <div className="flex gap-3">
-        <Button type="submit" isLoading={isLoading}>
-          Save changes
-        </Button>
+        <Button type="submit" isLoading={isLoading}>{t('Сохранить изменения')} </Button>
 
-        <Button variant="secondary" onClick={onCancel}>
-          Cancel
-        </Button>
+        <Button variant="secondary" onClick={onCancel}>{t('Отмена')} </Button>
       </div>
     </form>
   )

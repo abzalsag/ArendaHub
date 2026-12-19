@@ -6,4 +6,5 @@ export interface RentalHistoryItem {
   startDate: string
   endDate: string
   status: string
+  payment?: string
 }

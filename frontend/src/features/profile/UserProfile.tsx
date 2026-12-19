@@ -19,10 +19,6 @@ export default function UserProfile({
 
   return (
     <div className="mx-auto max-w-6xl p-6">
-      <h1 className="mb-8 text-3xl font-bold">
-        My profile
-      </h1>
-
       <div className="grid items-start gap-8 md:grid-cols-2">
         {isEditing ? (
           <ProfileEditForm

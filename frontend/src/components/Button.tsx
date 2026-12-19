@@ -32,7 +32,7 @@ export default function Button({
         disabled:opacity-50 disabled:cursor-not-allowed
         ${variants[variant]} ${className}`}
     >
-      {isLoading ? 'Loading...' : children}
+      {isLoading ? 'Загрузка…' : children}
     </button>
   )
 }

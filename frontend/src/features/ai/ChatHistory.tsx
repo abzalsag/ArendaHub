@@ -1,3 +1,4 @@
+import {t} from '../../translate'
 import Spinner from '../../components/Spinner'
 import { useEffect, useRef } from 'react'
 import ChatMessage from './ChatMessage'
@@ -24,19 +25,15 @@ export default function ChatHistory({
   return (
     <div
       role="log"
-      aria-label="Chat history"
+      aria-label="История чата"
       aria-live="polite"
       className="min-h-0 flex-1 space-y-5 overflow-y-auto p-6"
     >
       {messages.length === 0 && (
         <div className="py-20 text-center">
-          <h2 className="text-2xl font-bold text-gray-900">
-            How can I help you?
-          </h2>
+          <h2 className="text-2xl font-bold text-gray-900">{t('Чем могу помочь?')} </h2>
 
-          <p className="mt-3 text-gray-500">
-            Ask me about rentals and Arenda Hub.
-          </p>
+          <p className="mt-3 text-gray-500">{t('Спросите меня об аренде.')} </p>
         </div>
       )}
 
@@ -53,9 +50,7 @@ export default function ChatHistory({
           className="inline-flex items-center gap-3 rounded-2xl bg-gray-100 px-5 py-4"
         >
 <Spinner size="sm" />
-          <span className="text-sm text-gray-500">
-            AI is thinking...
-          </span>
+          <span className="text-sm text-gray-500">{t('Джарвис печатает…')} </span>
         </div>
       )}
 

@@ -1,3 +1,4 @@
+import {t} from '../../translate'
 import type { UserProduct } from './types'
 
 interface UserProductsProps {
@@ -9,14 +10,10 @@ export default function UserProducts({
 }: UserProductsProps) {
   return (
     <section>
-      <h2 className="mb-5 text-2xl font-bold">
-        My listings
-      </h2>
+      <h2 className="mb-5 text-2xl font-bold">{t('Мои объявления')} </h2>
 
       {products.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-gray-300 bg-white p-8 text-center text-gray-500">
-          You have no listed products yet.
-        </div>
+        <div className="rounded-2xl border border-dashed border-gray-300 bg-white p-8 text-center text-gray-500">{t('У вас пока нет объявлений.')} </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
           {products.map((product) => (
@@ -38,7 +35,7 @@ export default function UserProducts({
                 </h3>
 
                 <p className="mt-2 font-bold text-blue-600">
-                  {product.pricePerDay.toLocaleString()} ₸ / day
+                  {product.pricePerDay.toLocaleString()} ₸ {t('/ сутки')}
                 </p>
               </div>
             </article>

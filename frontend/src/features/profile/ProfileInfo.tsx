@@ -1,3 +1,4 @@
+import {t} from '../../translate'
 import Button from '../../components/Button'
 import type { UserProfileData } from './types'
 
@@ -21,32 +22,28 @@ export default function ProfileInfo({
           <h2 className="text-2xl font-bold">
             {user.fullName}
           </h2>
-          <p className="text-gray-500">
-            {user.university}
-          </p>
+
         </div>
       </div>
 
       <div className="my-6 space-y-4">
         <div>
-          <p className="text-sm text-gray-500">Email</p>
+          <p className="text-sm text-gray-500">{t('Электронная почта')}</p>
           <p>{user.email}</p>
         </div>
 
         <div>
-          <p className="text-sm text-gray-500">Phone</p>
+          <p className="text-sm text-gray-500">{t('Телефон')}</p>
           <p>{user.phone}</p>
         </div>
 
         <div>
-          <p className="text-sm text-gray-500">University</p>
+          <p className="text-sm text-gray-500">{t('Университет')}</p>
           <p>{user.university}</p>
         </div>
       </div>
 
-      <Button onClick={onEdit} className="w-full">
-        Edit profile
-      </Button>
+      <Button onClick={onEdit} className="w-full">{t('Изменить профиль')} </Button>
     </div>
   )
 }
