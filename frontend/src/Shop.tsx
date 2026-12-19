@@ -1,3 +1,7 @@
+import GiftBadge from './GiftBadge'
+import { festivalName } from './festival'
+import {ClubCard} from './Payda'
+import {l} from './market'
 import { t } from './translate'
 import { Seller } from './Marketplace'
 import { useState, useEffect } from 'react'
@@ -15,33 +19,14 @@ import type { RentalHistoryItem } from './features/rentals/types'
 import Mandarin from './Mandarin'
 import './shop.css'
 
-const slides = [
-  [
-    'Новогоднее настроение',
-    'Соберите друзей на вечер игр, музыки и кино',
-    'К празднику',
-    'santa.webp',
-  ],
-  [
-    'Дарите близким подарки',
-    'Подарите день с любимым хобби',
-    'Смотреть идеи',
-    'gifts.webp',
-  ],
-  [
-    'Джарвис на связи',
-    'Найду вещи по вашему бюджету',
-    'Спросить Jarvis',
-    'jarvis.png',
-  ],
-]
 export function Hero({
   choose,
-  ask,
+  openClub, club,
   auto,
 }: {
   choose: (v: string) => void
-  ask: () => void
+  openClub: () => void
+  club: boolean
   auto: boolean
 }) {
   const [index, show] = useState(0)
@@ -53,19 +38,34 @@ export function Hero({
     const timer = setTimeout(() => show((index + 1) % 3), 5000)
     return () => clearTimeout(timer)
   }, [paused, index])
-  const [title, sub, action, pic] = slides[index]
+  const slides = [
+    [
+      l('Идеи новогодних подарков','Жаңа жылға сыйлықтар','New Year gift ideas'),
+      l('Подарите близким день с любимым хобби','Жақындарыңызға сүйікті ісімен айналысатын күн сыйлаңыз','Give someone a day to enjoy their hobby'),
+      l('Смотреть идеи','Идеяларды көру','See ideas'),
+    ],
+    [
+      festivalName(),
+      l('Подарите день с любимой техникой или новым хобби','Жақындарыңызға сүйікті ісіне бір күн сыйлаңыз','Give someone a day to try a new hobby'),
+      l('Выбрать подарок','Сыйлық таңдау','Choose a gift'),
+    ],
+    [
+      club ? l('Ваша карта Пайда Club','Сіздің Пайда Club картаңыз','Your Пайда Club card') : l('Добавьте карту Пайда Club','Пайда Club картасын қосыңыз','Add your Пайда Club card'),
+      l('1 бонус за каждые 100 ₸ аренды','Әр 100 ₸ жалдау ақысына 1 бонус','1 point for every ₸100 of rent'),
+      club ? l('Мои бонусы','Менің бонустарым','My points') : l('Добавить карту','Картаны қосу','Add card'),
+    ],
+  ]
+  const [title, sub, action] = slides[index]
   return (
-    <section className="hero" aria-label={t('Подборки')}>
+    <section className="hero holiday" aria-label={t('Подборки')}>
       <div key={index} className={'slide slide' + index}>
-        <img src={'/' + pic} alt="" />
-        <h1>{t(title)}</h1>
-        <p>{t(sub)}</p>
-        <button
-          onClick={() =>
-            index === 2 ? ask() : choose(index ? 'gift' : 'party')
-          }
-        >
-          {t(action)} →
+        {index===2 ? <div className="club-fan" aria-hidden="true">
+          {[2,1,0].map(design => <ClubCard key={design} design={design}/>)}
+        </div> : <img src={index ? '/horse.png' : '/presents.png'} alt="" />}
+        <h1>{title}</h1>
+        <p>{sub}</p>
+        <button onClick={()=>index===2 ? openClub() : choose(index ? 'festival':'gift')}>
+          {action} →
         </button>
       </div>
       <div className="pager">
@@ -130,6 +130,7 @@ export function Product({
   active,
   toggle,
   pay,
+  club,
   history,
 }: {
   item: Item
@@ -139,6 +140,7 @@ export function Product({
   active: boolean
   toggle: () => void
   pay: (r: RentalHistoryItem) => void
+  club: boolean
   history: () => void
 }) {
   const [start, a] = useState('')
@@ -154,6 +156,7 @@ export function Product({
       ? (Date.parse(end) - Date.parse(start)) / 86400000
       : 0
   const total = days * item.price_per_day
+  const bonus = club ? Math.floor(total / 100) : 0
   const score = (i: Item) =>
     Number(i.owner.id === item.owner.id) * 5 +
     Number(i.category.slug === item.category.slug) * 10 +
@@ -180,6 +183,7 @@ export function Product({
         <section className="panel relative">
           <Like active={active} toggle={toggle} />
           <div className="largephoto">{productPhoto(item.title)}</div>
+          <GiftBadge title={item.title} detail />
           <h1 className="text-3xl font-bold">{t(item.title)}</h1>
           <p className="my-2 text-slate-500">
             {item.city} · {item.owner.full_name}
@@ -208,6 +212,7 @@ export function Product({
               <p>
                 {t('Деньги не списаны. Бронь сохранена на этом устройстве.')}
               </p>
+              {bonus>0 && <strong className="block text-indigo-700">Пайда Club · +{bonus} ✦</strong>}
               <button className="primary" onClick={history}>
                 {t('Мои аренды →')}{' '}
               </button>
@@ -274,6 +279,7 @@ export function Product({
                   'Демо-режим. Деньги не списываются. День возврата и залог не входят в сумму оплаты.',
                 )}{' '}
               </p>
+              {bonus>0 && <p className="font-semibold text-indigo-700">Пайда Club · +{bonus} ✦</p>}
               <button
                 disabled={!days || !bank}
                 className="primary"
@@ -285,6 +291,7 @@ export function Product({
                     startDate: start,
                     endDate: end,
                     status: 'confirmed',
+                    bonus,
                     payment: bank + ' · ' + money(total) + ' · Демо',
                   })
                   finish(true)
@@ -301,9 +308,10 @@ export function Product({
         {similar.map((i) => (
           <button
             key={i.id}
-            className="panel text-left hover:shadow-lg"
+            className="panel relative text-left hover:shadow-lg"
             onClick={() => open(i)}
           >
+            <GiftBadge title={i.title} />
             {productPhoto(i.title)}
             <strong className="block my-3">{t(i.title)}</strong>
             {money(i.price_per_day)} {t('/ сутки')}

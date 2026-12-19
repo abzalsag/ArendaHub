@@ -1,7 +1,7 @@
-"""Local Jarvis service. Run with python3 jarvis/server.py."""
+"""Local Jarvis service. Run with jarvis/.venv/bin/python jarvis/server.py."""
 import json
 import os
-import re
+import logging
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.request import Request, urlopen
 
@@ -11,16 +11,16 @@ def read_json(request, timeout=5):
         return json.load(response)
 
 
-def answer(message):
-    api = os.getenv("ARENDA_API", "http://127.0.0.1:8087")
-    rows = []
-    while len(rows) < 150:
-        page = read_json(api + f"/api/v1/listings?limit=50&offset={len(rows)}")
-        rows.extend(page["items"])
-        if not page["items"] or len(rows) >= page["total"]:
-            break
-    catalog = [{k: row[k] for k in ("title", "city", "price_per_day", "deposit", "description")}
-               for row in rows]
+def answer(message, language="ru", history=()):
+    from catalog import listings, recommend
+    if not os.getenv("OPENAI_API_KEY"):
+        try:
+            from rental_agent import chat
+            return chat(message, language, history)
+        except Exception as exc:
+            logging.warning("OpenJarvis unavailable: %s", type(exc).__name__)
+            return recommend(message, listings(), language)
+    catalog = listings()
     key = os.getenv("OPENAI_API_KEY")
     if key:
         base = os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1").rstrip("/")
@@ -36,22 +36,7 @@ def answer(message):
                 return result
         except (OSError, ValueError, KeyError, IndexError, TypeError):
             pass
-    terms = re.findall(r'\w{3,}', message.lower().replace("ps5", "playstation"))
-    budget = re.search(r'(?:до|under|budget|бюджет)\s*(\d+)', message.lower())
-    if budget:
-        terms = [term for term in terms if term not in (budget[1], "under", "budget", "бюджет")]
-    matches = []
-    for row in catalog:
-        price = row["price_per_day"]
-        if budget and price > int(budget[1]):
-            continue
-        line = f"{row['title']} · {row['city']} · {price} ₸/сутки"
-        score = sum(term in (line + " " + row["description"]).lower() for term in terms)
-        matches.append((-score, price, line))
-    matches.sort()
-    lines = [line for score, _, line in matches if score or matches[0][0] == 0]
-    prefix = "Модель недоступна" if key else "Локальный поиск"
-    return prefix + " · Каталог\n" + ("\n".join(lines[:6]) or "Ничего не найдено")
+    return recommend(message, catalog, language)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -70,15 +55,22 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError
             data = json.loads(self.rfile.read(size))
             message = data["message"]
+            history = data.get("history", [])
+            if not isinstance(history, list) or len(history) > 6 or any(
+                not isinstance(m, dict) or m.get("role") not in ("assistant", "user")
+                or not isinstance(m.get("content"), str) or len(m["content"]) > 800
+                for m in history
+            ):
+                return self.reply(400, {})
             if not isinstance(message, str) or not message.strip() or len(message) > 2000:
                 raise ValueError
         except (ValueError, KeyError, TypeError):
             return self.reply(400, {})
         try:
-            self.reply(200, {"answer": answer(message)})
+            self.reply(200, {"answer": answer(message, str(data.get("language", "ru")), history)})
         except (OSError, ValueError, KeyError, TypeError):
             self.reply(503, {})
 
 
 if __name__ == "__main__":
-    ThreadingHTTPServer(("127.0.0.1", 8091), Handler).serve_forever()
+    ThreadingHTTPServer(("127.0.0.1", int(os.getenv("JARVIS_PORT", "8091"))), Handler).serve_forever()

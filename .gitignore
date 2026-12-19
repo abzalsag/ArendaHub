@@ -7,3 +7,6 @@ frontend/node_modules/
 frontend/dist/
 services/ai-service/.venv/
 __pycache__/
+
+jarvis/.venv/
+jarvis/.models/

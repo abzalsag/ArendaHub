@@ -1,0 +1,92 @@
+.profile-overview{display:grid;grid-template-columns:1.12fr 1fr;gap:20px}
+.profile-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.profile-actions .navtile{background:white;text-align:left;padding:14px;font-size:15px}
+.profile-actions svg{flex:none;color:#4b49c8}
+.profile-actions svg:last-child{color:#969db2;width:16px}
+.profile-actions .text-rose-600 svg{color:inherit}
+.profile-home>div:last-child{padding:20px 0}
+.profile-home>div:last-child>div{gap:20px}
+.payda-panel{display:flex;align-items:center;gap:34px;background:linear-gradient(125deg,#156958,#07483f);color:white;padding:32px;border-radius:24px}
+.payda-panel h2{font-size:31px;letter-spacing:-.045em;font-weight:800}
+.payda-panel p{font-size:15px;margin:10px 0 16px}
+.payda-panel small{display:block;font-size:12px;line-height:1.4;color:#d1f8e4;margin-top:13px}
+.payda-panel button,.payda-panel summary,.payda-balance{display:flex;align-items:center;gap:6px;font-size:14px}
+.payda-panel button,.payda-panel summary{background:white;color:#272268;border-radius:13px;width:fit-content;padding:10px 14px;font-weight:650;cursor:pointer}
+.payda-panel details[open]{max-height:180px;overflow-y:auto}
+.payda-balance{flex-wrap:wrap;color:#d1f8e4}
+.payda-balance b{color:#ffdd72;font-size:22px}
+.holiday .slide{height:320px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:20px 9%;background:#aa1117}
+.holiday .slide0>img{width:57%;height:100%;top:0;right:0;object-fit:cover;object-position:center;mask-image:linear-gradient(90deg,transparent,#000 23%);z-index:-1}
+.holiday .slide h1{font-weight:950;text-transform:uppercase;letter-spacing:-.045em;font-size:clamp(31px,3.7vw,50px);line-height:1;max-width:55%;text-wrap:balance}
+.holiday .slide p{font-weight:600;margin:14px 0 20px;font-size:17px;max-width:53%;line-height:1.25}
+.holiday .slide0 p{color:#ffe19c}
+.holiday .slide1{background:#f44417}
+.holiday .slide1:before{content:"";position:absolute;inset:0;z-index:-2;background:radial-gradient(circle at 8% 18%,#ffec83 0 7px,transparent 8px),radial-gradient(circle at 64% 40%,#ffd2e8 0 6px,transparent 7px),radial-gradient(circle at 29% 68%,#017e72 0 8px,transparent 9px),radial-gradient(circle at 86% 81%,#fff 0 6px,transparent 7px),radial-gradient(circle at 48% 11%,#dc1e0b 0 9px,transparent 10px);background-size:162px 133px;mask-image:linear-gradient(110deg,transparent 24%,black 65%)}
+.holiday .slide1 h1{font-size:clamp(40px,4.9vw,65px);font-weight:950;line-height:.89;color:#fff6da;transform:skew(-6deg);max-width:49%}
+.holiday .slide1>img{right:8%;width:40%;height:95%;top:2%;object-fit:contain}
+.holiday .slide2{background:radial-gradient(ellipse at 75% 92%,#3c9674,transparent 53%),linear-gradient(110deg,#083e32,#07543b)}
+.holiday .slide2 h1{text-transform:none;font-size:clamp(36px,4.4vw,58px)}
+.holiday .pager{z-index:2}
+@media(max-width:1050px){
+ .profile-overview{grid-template-columns:1fr}
+}
+@media(max-width:760px){
+ .catalog-search + .hero.holiday .slide{height:425px;justify-content:start;padding:28px 40px}
+ .holiday .slide h1,.holiday .slide1 h1,.holiday .slide2 h1{max-width:100%;font-size:clamp(22px,6.2vw,32px)}
+ .holiday .slide p{max-width:100%;font-size:14px;margin:10px 0 13px}
+ .holiday .slide0>img{inset:auto 0 0;width:100%;height:55%;object-fit:cover;mask-image:linear-gradient(transparent,#000 14%)}
+ .holiday .slide1>img{top:auto;bottom:3%;height:50%;width:68%;right:1%}
+ .holiday .slide1:before{mask-image:linear-gradient(transparent 30%,black 68%)}
+ .payda-panel{padding:20px;gap:20px}
+ .payda-panel h2{font-size:24px}
+ .profile-actions .navtile{font-size:13px;padding:12px;gap:5px}
+ .profile-actions svg:last-child{display:none}
+ .payda-panel button,.payda-panel summary{font-size:13px;padding:9px}
+}
+.payda-card{
+  --base:#bfe8ff;--accent:#00785e;
+  --ribbon:linear-gradient(165deg,#ff692b 7%,#ff8886 43%,#ffa4b7 88%);
+  position:relative;isolation:isolate;container-type:inline-size;
+  width:100%;aspect-ratio:1.6;border-radius:6% / 9.6%;overflow:hidden;
+  background:var(--base);color:white;
+  box-shadow:0 12px 20px #032e342e,0 2px 4px #08243824;
+}
+.payda-card.art-1{
+  --base:#ffdda5;--accent:#f05248;
+  --ribbon:linear-gradient(140deg,#735cd9,#bb9aff 58%,#ffb8ca);
+}
+.payda-card.art-2{
+  --base:#ffadbb;--accent:#ffe693;
+  --ribbon:linear-gradient(170deg,#008566,#25bf95 55%,#9bebcc);
+}
+.card-pattern{position:absolute;display:flex;inset:-1% -14%;z-index:-1}
+.card-pattern i{flex:1;border-radius:50% / 28%;background:var(--ribbon);box-shadow:inset -1px 0 #a1394429,inset -2cqw 0 3cqw #a4526221}
+.art-1 .card-pattern{transform:rotate(-32deg);inset:-36% -10%}
+.art-1 .card-pattern i{border-radius:50% 0 50% 0}
+.art-2 .card-pattern{transform:rotate(29deg);inset:-34% -15%}
+.art-2 .card-pattern i:nth-child(even){transform:translateY(26%);background:linear-gradient(#bceaff,#6ac5c9)}
+.payda-card strong,.payda-card span{position:absolute;left:7%;letter-spacing:-.04em;font-weight:800;text-shadow:0 1px 4px #67293455}
+.payda-card strong{top:9%;font-size:8cqw}
+.payda-card span{bottom:9%;font-size:5cqw}
+.card-chip{position:absolute;left:7%;top:40%;width:14%;height:17%;border-radius:20%;background:linear-gradient(125deg,#babdc0,#fff8e8 48%,#e4cbb1);box-shadow:inset 0 0 0 .4cqw #a787714a}
+.card-chip:before{content:'';position:absolute;inset:0 27%;border-inline:.4cqw solid #93786b77}
+.card-chip:after{content:'';position:absolute;inset:30% 0;border-block:.4cqw solid #93786b77}
+.card-mark{position:absolute;top:12%;right:12%;background:var(--accent);width:9%;aspect-ratio:1;border-radius:50%;box-shadow:5.3cqw 0 #b9ebff}
+.card-flower{position:absolute;right:7%;bottom:7%;font:16cqw/1 Arial;color:var(--base)}
+.club-fan{position:absolute;width:min(25%,278px);left:64%;top:11%;perspective:950px}
+.club-fan .payda-card{position:absolute;transform-origin:45% 80%;transform:rotateX(18deg) rotateZ(13deg)}
+.club-fan .art-1{transform:translate(-23%,22%) rotateX(18deg) rotateZ(-5deg)}
+.club-fan .art-2{transform:translate(-44%,31%) rotateX(18deg) rotateZ(-23deg)}
+.holiday .slide2 h1{max-width:49%}
+.payda-preview{width:42%;flex:none}
+.design-picker{display:flex;gap:13px;justify-content:center;margin-top:18px}
+.design-picker button{padding:0;border-radius:50%;width:26px;height:26px;background:linear-gradient(120deg,#ff642c,#ffa1be)}
+.design-picker button:nth-child(2){background:linear-gradient(120deg,#9673ff,#ffd2e8)}
+.design-picker button:nth-child(3){background:linear-gradient(120deg,#10c494,#adf1e3)}
+.design-picker button[aria-pressed=true]{outline:2px solid white;outline-offset:3px}
+@media(max-width:760px){
+ .holiday .slide2 h1{max-width:100%}
+ .club-fan{width:min(52%,206px);top:auto;bottom:52%;left:39%}
+ .payda-panel{flex-direction:column;align-items:stretch}
+ .payda-preview{width:min(90%,280px);align-self:center}
+}

@@ -7,4 +7,5 @@ export interface RentalHistoryItem {
   endDate: string
   status: string
   payment?: string
+  bonus?: number
 }

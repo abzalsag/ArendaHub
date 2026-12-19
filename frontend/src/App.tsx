@@ -1,11 +1,13 @@
+import './topbar.css'
+import Advent from './Advent'
+import { Payda } from './Payda'
+import { Help, Together } from './Community'
 import { t } from './translate'
-import { BriefcaseBusiness } from 'lucide-react'
 import { Inbox, Jobs } from './Marketplace'
 import { lang, l } from './market'
-import { LayoutGrid, CalendarDays, UserRound, Bell } from 'lucide-react'
+import { Menu, Languages, CircleHelp, LayoutGrid, CalendarDays, UserRound, Bell } from 'lucide-react'
 const icons = {
   catalog: LayoutGrid,
-  jobs: BriefcaseBusiness,
   rentals: CalendarDays,
   profile: UserRound,
   notifications: Bell,
@@ -64,6 +66,9 @@ function App() {
     demo: 'Алуа',
   })
   const [id, switchTo] = useSaved('hub.current', 'demo')
+  const view = new URLSearchParams(window.location.search).get('page')
+  if (view === 'help') return <Help />
+  if (view === 'bizbirgemiz') return <Together account={id || 'guest'} />
   if (!id)
     return (
       <main className="mx-auto max-w-md p-6">
@@ -108,7 +113,10 @@ function Session({
     window.scrollTo(0, 0)
   }
   const [name, setName] = useState('')
+  const [design, setDesign] = useSaved(id + '.payda.style', 0)
+  const [club, setClub] = useSaved(id + '.payda', false)
   const [auto, setAuto] = useSaved(id + '.auto', true)
+  const [recent, saveRecent] = useSaved<string[]>(id + '.viewed', [])
   const [favorites, saveFavorites] = useSaved<string[]>(id + '.likes', [])
   const [rentals, setRentals] = useSaved<RentalHistoryItem[]>(
     id + '.rentals',
@@ -192,7 +200,14 @@ function Session({
       const response = await fetch('/api/jarvis', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message }),
+        body: JSON.stringify({
+          message,
+          language,
+          history: messages.filter((m) => m.id !== 'welcome').slice(-6).map((m) => ({
+            role: m.role,
+            content: m.content.slice(0, 800),
+          })),
+        }),
       })
       if (!response.ok) throw Error()
       const { answer } = await response.json()
@@ -222,26 +237,76 @@ function Session({
 
   const navigation = [
     { id: 'ai', label: 'Jarvis' },
+    { id: 'help', label: l('Помощь', 'Көмек', 'Help') },
     { id: 'catalog', label: 'Каталог' },
-    { id: 'jobs', label: 'Работа' },
+    { id: 'advent', label: '2027' },
+    { id: 'bizbirgemiz', label: '#bizbirgemiz' },
     { id: 'notifications', label: t('Уведомления') + ' (' + unreadCount + ')' },
     { id: 'profile', label: 'Мой профиль' },
   ] as const
   return (
-    <div className="min-h-screen bg-[#f3f6fc] text-[#131e3d]">
-      <header className="border-b border-gray-200 bg-white px-6 py-5">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-5">
-          <button
-            className="flex items-center gap-3 cursor-pointer text-2xl font-extrabold tracking-tight"
-            onClick={() => navigate('catalog')}
-          >
-            <img className="size-11" src="/hub.svg" alt="" />
-            <span>
-              Arenda<span className="text-[#363bcc]">Hub</span>
-            </span>
-          </button>{' '}
-          <nav className="flex flex-wrap gap-2">
+    <div className="min-h-screen bg-[#f3f6fc] text-[#131e3d]" onPointerDown={event=>{
+      if (!(event.target as HTMLElement).closest('.market-menu')) {
+        event.currentTarget.querySelector('.market-menu[open]')?.removeAttribute('open')
+      }
+    }}>
+      <header className="market-head border-b border-gray-200 bg-white">
+        <div className="market-bar">
+          <button className="market-wordmark" onClick={() => navigate('catalog')} aria-label="Arenda Hub">
+            <svg viewBox="0 0 52 46" width="46" height="42" aria-hidden="true">
+              <path fill="#453de0" d="M2 35 19 5Q22 0 28 2L37 6 16 42H6Q-2 42 2 35"/>
+              <path fill="#7663ff" d="M24 3Q30-1 34 6L50 35Q54 42 46 42H36L22 16Q18 8 24 3"/>
+              <path fill="#ffb600" d="M25 28a7 7 0 1 1 0 14 7 7 0 1 1 0-14"/>
+            </svg>
+            <span>Arenda<b>Hub</b></span>
+          </button>
+          <details className="market-menu"
+            onBlur={e=>{
+              if(e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open=false
+            }}
+            onKeyDown={e=>{
+              if(e.key==='Escape'){
+                e.currentTarget.open=false
+                e.currentTarget.querySelector('summary')?.focus()
+              }
+            }}>
+            <summary aria-label={l('Меню','Мәзір','Menu')}><Menu size={23}/></summary>
+            <div className="market-options">
+            <Inbox account={id} />
+            <label>
+              <Languages size={18} />
+              {l('Язык','Тіл','Language')}
+              <select
+              className="rounded-xl bg-slate-100 p-2 font-bold"
+              aria-label="Қазақша / Русский / English"
+              value={language}
+              onChange={(e) => {
+                localStorage.setItem('hub.lang', e.target.value)
+                document.documentElement.lang = e.target.value
+                setLanguage(e.target.value)
+                e.target.closest("details")?.removeAttribute("open")
+              }}
+            >
+              <option value="kk">ҚАЗ</option>
+              <option value="ru">РУС</option>
+              <option value="en">ENG</option>
+              </select>
+            </label>
+
+            </div>
+          </details>
+          <nav className="hub-nav flex flex-wrap gap-2">
             {navigation.map((item) => {
+              if (item.id === 'advent') return <Advent key={item.id} account={id} />
+              if (item.id === 'help' || item.id === 'bizbirgemiz') {
+                return (
+                  <a key={item.id} href={'?page=' + item.id} target="_blank" rel="noopener"
+                    className="flex items-center gap-2 rounded-xl px-3 py-2 font-medium hover:bg-indigo-50">
+                    {item.id === 'help' ? <CircleHelp size={19} /> : <Heart size={19} className="text-indigo-600" />}
+                    {item.label}
+                  </a>
+                )
+              }
               const Icon = item.id === 'ai' ? null : icons[item.id]
               return (
                 <button
@@ -270,23 +335,6 @@ function Session({
               )
             })}
           </nav>
-          <div className="tools flex items-center gap-3">
-            <Inbox account={id} />
-            <select
-              className="rounded-xl bg-slate-100 p-2 font-bold"
-              aria-label="Қазақша / Русский / English"
-              value={language}
-              onChange={(e) => {
-                localStorage.setItem('hub.lang', e.target.value)
-                document.documentElement.lang = e.target.value
-                setLanguage(e.target.value)
-              }}
-            >
-              <option value="kk">ҚАЗ</option>
-              <option value="ru">РУС</option>
-              <option value="en">ENG</option>
-            </select>
-          </div>
         </div>
       </header>
       {page === 'jobs' && <Jobs />}
@@ -294,6 +342,9 @@ function Session({
       {['catalog', 'favorites'].includes(page) && (
         <Catalog
           key={page + revision}
+          recent={recent}
+          onView={(key) => saveRecent([key,...recent.filter(i=>i!==key)].slice(0,8))}
+          jobs={() => navigate('jobs')}
           favorites={favorites}
           only={page === 'favorites'}
           toggle={(key) =>
@@ -306,17 +357,22 @@ function Session({
           auto={auto}
           history={() => navigate('rentals')}
           pay={pay}
-          ask={() => navigate('ai')}
+          club={club}
+          openClub={() => {
+            if (!club) setClub(true)
+            navigate('profile')
+          }}
           all={() => navigate('catalog')}
         />
       )}
       {page === 'profile' && (
-        <main className="mx-auto max-w-6xl pt-6 px-4">
-          <div className="panel">
-            <h1 className="mb-5 text-2xl font-bold">
+        <main className="profile-home mx-auto max-w-6xl py-6 px-4">
+          <h1 className="mb-5 text-2xl font-bold">
               {t('Мой профиль')} · {l('Демо', 'Демо', 'Demo')}
             </h1>{' '}
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="profile-overview">
+            <Payda design={design} onDesign={setDesign} active={club} join={()=>setClub(true)} rentals={rentals}/>
+            <div className="profile-actions">
               {menu.map(([k, label, Icon]) => (
                 <button key={k} className="navtile" onClick={() => navigate(k)}>
                   <Icon />
