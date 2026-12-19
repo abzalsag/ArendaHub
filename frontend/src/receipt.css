@@ -1,0 +1,26 @@
+.ah-receipt{margin:auto;width:min(440px,94vw);max-height:92dvh;overflow:auto;border:none;border-radius:20px;padding:24px;box-sizing:border-box;color:#172238;background:white;font:15px/1.5 system-ui;overflow-wrap:anywhere}
+.ah-receipt::backdrop{background:#0a183a88}
+.ah-receipt header,.ah-receipt button{display:flex;align-items:center;gap:8px;justify-content:space-between;font-weight:700;color:#2358cf}
+.ah-receipt button{cursor:pointer;border:0;border-radius:12px;padding:10px;background:#edf3ff}
+.ah-receipt>button{justify-content:center;margin-top:18px;width:100%;background:#2358cf;color:white}
+.ah-receipt h2{margin:16px 0 4px;font-size:21px}
+.ah-receipt small,.ah-receipt dt{color:#53627a}
+.ah-receipt dl{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;border-block:1px dashed #b9c4d4;padding:16px 0}
+.ah-receipt dd{text-align:right;margin:0}
+@media print{
+ body:has(.ah-receipt[open])>:not(.ah-receipt[open]),.ah-receipt button{display:none!important}
+ .ah-receipt[open]{position:static;max-height:none;overflow:visible}
+ .ah-receipt::backdrop{background:white}
+}
+
+.rental-summary{position:relative}
+.ah-account .rental-summary .receipt-trigger{display:inline-flex;align-items:center;gap:7px;position:static;transform:none}
+.receipt-trigger::after{content:"";position:absolute;inset:0;cursor:pointer;border-radius:12px}
+.rental-summary:has(.receipt-trigger):hover h2{color:#2358cf}
+.ah-receipt h3{margin:4px 0 10px;font-weight:700}
+.receipt-proof{display:flex;align-items:center;gap:12px;margin:10px 0;padding:10px;border-radius:14px;background:#eff5ff}
+.receipt-proof svg{flex:none;max-width:50%;height:auto;border-radius:8px}
+.receipt-proof b,.receipt-proof small{display:block;margin-top:5px}
+.receipt-proof b{color:#174fbb}
+@media(max-width:400px){.ah-receipt{padding:16px}.receipt-proof{gap:8px;font-size:14px}}
+@media print{.ah-receipt{font-size:13px;padding:0}.receipt-proof{break-inside:avoid}}

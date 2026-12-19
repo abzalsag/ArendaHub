@@ -1,0 +1,8 @@
+syntax = "proto3";
+package arenda.v1;
+option go_package = "ArendaHub/internal/rpc";
+service Rentals {
+  rpc Availability (Period) returns (AvailabilityReply);
+}
+message Period { string listing_id = 1; string start_date = 2; string end_date = 3; }
+message AvailabilityReply { bool available = 1; int64 total_kzt = 2; }

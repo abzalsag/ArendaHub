@@ -1,0 +1,58 @@
+.person-trigger,.person-drawer :is(header,a,button),.person-bio{display:flex;align-items:center;gap:12px;cursor:pointer}
+.person-trigger{max-width:155px;gap:7px;font-weight:650}
+.person-trigger span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.person-avatar{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:50%;background:#eceaff;color:#493bd3;font-weight:800}
+.person-drawer{position:fixed;inset:12px 12px 12px auto;margin:0;border:none;border-radius:26px;width:min(380px,100vw - 24px);height:calc(100dvh - 24px);max-height:none;background:#f6f6fa;color:#171832;text-align:left;white-space:normal;overflow-wrap:anywhere}
+.person-drawer::backdrop{background:#12152b69}
+body:has(.person-drawer[open]){overflow:hidden}
+.person-drawer>div{padding:16px;min-height:100%}
+.person-drawer header{padding:10px 4px 20px;cursor:default}
+.person-drawer header button,.person-drawer a svg:last-child,.person-bio button,.person-home button b{margin-left:auto}
+.person-drawer small,.person-bio small{display:block;color:#676984;font-size:14px}
+.person-drawer a,.person-drawer>div>button{width:100%;padding:16px;background:white;font-size:16px;font-weight:600}
+.person-drawer a:hover,.person-drawer>div>button:hover{background:#ebeafa}
+.person-drawer a:nth-of-type(2){border-radius:18px 18px 0 0}
+.person-drawer a:last-of-type{border-radius:0 0 18px 18px}
+.person-drawer>div>button{margin-top:16px;border-radius:16px;color:#b13449}
+.person-drawer a.person-banner,.person-home button.person-banner{background:#493de0;color:white;border-radius:15px}
+.person-drawer a.person-banner{margin-bottom:14px}
+.person-drawer a.person-banner:hover,.person-home button.person-banner:hover{background:#3327c3}
+.person-home .person-card{padding:0;overflow:hidden}
+.person-cover{height:clamp(112px,15vw,190px);background:radial-gradient(ellipse at 2% 0,#ffcc48,transparent 59%),linear-gradient(122deg,#ff8841,#ff4560 60%,#a446db)}
+.person-bio{padding:0 26px 26px;flex-wrap:wrap;cursor:default}
+.person-bio .person-avatar{width:112px;height:112px;font-size:36px;margin-top:-44px;border:6px solid white}
+.person-bio h1{margin:14px 0 0;line-height:1.2}
+.person-bio button{margin-top:14px}
+.person-home form{padding:0 24px 22px;align-items:end}
+.person-home label{flex:1;min-width:min(220px,100%);font-weight:600}
+.person-home input{display:block;width:100%;margin-top:6px}
+.person-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:15px}
+.person-stats button{padding:22px;border-radius:20px}
+.person-stats b{font-size:23px}
+.person-empty{text-align:center;padding:28px 0;color:#666987}
+.person-empty svg{margin:auto;width:50px;height:50px;color:#7163ea}
+.person-row{width:100%;margin:5px 0;text-align:left}
+@media(max-width:1000px){.person-trigger span:last-child{display:none}}
+@media(max-width:620px){
+.person-bio{display:block;padding:0 16px 16px}
+.person-bio .person-avatar{width:86px;height:86px;font-size:26px}
+.person-stats{gap:5px}
+.person-stats button{padding:12px 3px;flex-direction:column;font-size:12px;gap:4px}
+.person-stats button b{margin:0;font-size:18px}
+.person-home footer{margin:0}
+}
+.market-head .hub-nav .person-drawer>div>button{flex-direction:row;justify-content:flex-start;font-size:15px}
+.ah-account>nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;padding-bottom:5px}
+.ah-account>nav button{flex:none;white-space:nowrap}
+.ah-account:has(.person-home){background:#f5f6fa;border-radius:24px}
+@media(max-width:700px){
+  .ah-account{padding:10px 12px 60px}
+  .ah-account>header{margin:4px 0 12px;gap:4px}
+  .ah-account>header strong{display:none}
+  .ah-account>header :is(a,button){padding:9px 8px;font-size:13px;gap:4px}
+  .ah-account>nav button{font-size:13px;padding:9px 12px;gap:6px}
+  .ah-account>nav{gap:6px;scrollbar-width:none}
+  .ah-account .person-home>article:not(.person-card){padding:14px}
+  .person-home footer h2{font-size:17px}
+  .person-home footer .person-banner{padding:9px;font-size:13px}
+}

@@ -2,6 +2,7 @@
 package httpapi
 
 import (
+	"ArendaHub/internal/hub"
 	"context"
 	"log/slog"
 	"net/http"
@@ -14,6 +15,7 @@ import (
 )
 
 type Deps struct {
+	Hub      *hub.Hub
 	Auth     *authhttp.Handler
 	Users    *usershttp.Handler
 	Listings *listingshttp.Handler
@@ -25,6 +27,10 @@ type Deps struct {
 func NewRouter(d Deps) http.Handler {
 	mux := http.NewServeMux()
 	authn := middleware.Authenticate(d.Verifier)
+	d.Auth.Routes(mux, authn)
+	if d.Hub != nil {
+		d.Hub.Register(mux, authn)
+	}
 
 	mux.HandleFunc("GET /healthz", health(d.Ping))
 
@@ -39,11 +45,11 @@ func NewRouter(d Deps) http.Handler {
 	mux.HandleFunc("GET /api/v1/categories", d.Listings.Categories)
 	mux.HandleFunc("GET /api/v1/listings", d.Listings.Search)
 	mux.HandleFunc("GET /api/v1/listings/{id}", d.Listings.Get)
-	mux.Handle("POST /api/v1/listings", authn(http.HandlerFunc(d.Listings.Create)))
-	mux.Handle("PATCH /api/v1/listings/{id}", authn(http.HandlerFunc(d.Listings.Update)))
-	mux.Handle("DELETE /api/v1/listings/{id}", authn(http.HandlerFunc(d.Listings.Delete)))
+	mux.Handle("POST /api/v1/listings", authn(d.Hub.CatalogWrite(d.Listings.CreateWithPhotos(d.Hub))))
+	mux.Handle("PATCH /api/v1/listings/{id}", authn(d.Hub.CatalogWrite(d.Listings.Update)))
+	mux.Handle("DELETE /api/v1/listings/{id}", authn(d.Hub.CatalogWrite(d.Listings.Delete)))
 
-	return middleware.Chain(mux,
+	return middleware.Chain(d.Hub.Protect(mux),
 		middleware.RequestLogger(d.Logger),
 		middleware.Recover(d.Logger),
 	)

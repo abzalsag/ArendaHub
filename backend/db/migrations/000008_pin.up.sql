@@ -1,0 +1,1 @@
+ALTER TABLE listings ADD COLUMN pin varchar(48) NOT NULL DEFAULT '';

@@ -14,7 +14,7 @@ import (
 const createUser = `-- name: CreateUser :one
 INSERT INTO users (email, password_hash, full_name, phone)
 VALUES ($1, $2, $3, $4)
-RETURNING id, email, password_hash, full_name, phone, created_at, updated_at
+RETURNING id, email, password_hash, full_name, phone, created_at, updated_at, account_role, verified_at
 `
 
 type CreateUserParams struct {
@@ -40,12 +40,14 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.Phone,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.AccountRole,
+		&i.VerifiedAt,
 	)
 	return i, err
 }
 
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, email, password_hash, full_name, phone, created_at, updated_at FROM users WHERE email = $1
+SELECT id, email, password_hash, full_name, phone, created_at, updated_at, account_role, verified_at FROM users WHERE email = $1
 `
 
 func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error) {
@@ -59,12 +61,14 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error
 		&i.Phone,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.AccountRole,
+		&i.VerifiedAt,
 	)
 	return i, err
 }
 
 const getUserByID = `-- name: GetUserByID :one
-SELECT id, email, password_hash, full_name, phone, created_at, updated_at FROM users WHERE id = $1
+SELECT id, email, password_hash, full_name, phone, created_at, updated_at, account_role, verified_at FROM users WHERE id = $1
 `
 
 func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (User, error) {
@@ -78,6 +82,8 @@ func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (User, error) {
 		&i.Phone,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.AccountRole,
+		&i.VerifiedAt,
 	)
 	return i, err
 }
@@ -86,7 +92,7 @@ const updateUserProfile = `-- name: UpdateUserProfile :one
 UPDATE users
 SET full_name = $2, phone = $3, updated_at = now()
 WHERE id = $1
-RETURNING id, email, password_hash, full_name, phone, created_at, updated_at
+RETURNING id, email, password_hash, full_name, phone, created_at, updated_at, account_role, verified_at
 `
 
 type UpdateUserProfileParams struct {
@@ -106,6 +112,8 @@ func (q *Queries) UpdateUserProfile(ctx context.Context, arg UpdateUserProfilePa
 		&i.Phone,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.AccountRole,
+		&i.VerifiedAt,
 	)
 	return i, err
 }

@@ -11,10 +11,71 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type AuthChallenge struct {
+	UserID    uuid.UUID
+	Purpose   string
+	Digest    []byte
+	ExpiresAt time.Time
+}
+
+type AuthLimit struct {
+	Bucket  string
+	Hits    int32
+	UntilAt time.Time
+}
+
+type AuthSession struct {
+	ID            uuid.UUID
+	UserID        uuid.UUID
+	AccessDigest  []byte
+	RefreshDigest []byte
+	CreatedAt     time.Time
+	RefreshedAt   time.Time
+	ExpiresAt     time.Time
+	RevokedAt     pgtype.Timestamptz
+}
+
 type Category struct {
 	ID   int16
 	Slug string
 	Name string
+}
+
+type ClubCard struct {
+	UserID  uuid.UUID
+	Number  pgtype.Int8
+	Balance int64
+}
+
+type ClubEntry struct {
+	RentalID  uuid.UUID
+	UserID    pgtype.UUID
+	Kind      string
+	Points    int64
+	CreatedAt time.Time
+}
+
+type DemoPayment struct {
+	RentalID   uuid.UUID
+	Method     string
+	Amount     int64
+	Points     int64
+	PaidAt     time.Time
+	RefundedAt pgtype.Timestamptz
+}
+
+type Favorite struct {
+	UserID    uuid.UUID
+	ListingID uuid.UUID
+	CreatedAt time.Time
+}
+
+type HubEvent struct {
+	ID        int64
+	Entity    uuid.UUID
+	Kind      string
+	CreatedAt time.Time
+	SentAt    pgtype.Timestamptz
 }
 
 type Listing struct {
@@ -29,6 +90,8 @@ type Listing struct {
 	Status      string
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
+	Pickup      string
+	Pin         string
 }
 
 type ListingImage struct {
@@ -37,6 +100,16 @@ type ListingImage struct {
 	ObjectKey string
 	Position  int32
 	CreatedAt time.Time
+}
+
+type Message struct {
+	ID        uuid.UUID
+	ListingID uuid.UUID
+	Sender    uuid.UUID
+	Recipient uuid.UUID
+	Body      string
+	CreatedAt time.Time
+	ReadAt    pgtype.Timestamptz
 }
 
 type Notification struct {
@@ -62,6 +135,21 @@ type Rental struct {
 	UpdatedAt      time.Time
 }
 
+type RentalConflict struct {
+	DeclinedID  uuid.UUID
+	ConfirmedID uuid.UUID
+}
+
+type RentalReceipt struct {
+	RentalID    uuid.UUID
+	ConfirmedAt time.Time
+	Title       string
+	OwnerName   string
+	RenterName  string
+	ReceivedAt  pgtype.Timestamptz
+	ReturnedAt  pgtype.Timestamptz
+}
+
 type Review struct {
 	ID          uuid.UUID
 	RentalID    uuid.UUID
@@ -72,6 +160,18 @@ type Review struct {
 	CreatedAt   time.Time
 }
 
+type SearchQueue struct {
+	ListingID uuid.UUID
+	Changed   time.Time
+}
+
+type SecurityAudit struct {
+	ID        int64
+	Actor     pgtype.UUID
+	Event     string
+	CreatedAt time.Time
+}
+
 type User struct {
 	ID           uuid.UUID
 	Email        string
@@ -80,4 +180,6 @@ type User struct {
 	Phone        string
 	CreatedAt    time.Time
 	UpdatedAt    time.Time
+	AccountRole  string
+	VerifiedAt   pgtype.Timestamptz
 }

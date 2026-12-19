@@ -1,3 +1,7 @@
+import { BookingCalendar } from './BookingCalendar'
+import { overlaps, useAvailability } from './useAvailability'
+import { RentalPage } from './RentalPage'
+import { catalogProfile } from './catalogSession'
 import GiftBadge from './GiftBadge'
 import { festivalName } from './festival'
 import {ClubCard} from './Payda'
@@ -147,10 +151,10 @@ export function Product({
   const [end, b] = useState('')
   const [bank, setBank] = useState('')
   const [paid, finish] = useState(false)
-  const now = new Date()
-  const today = new Date(+now - now.getTimezoneOffset() * 60000)
-    .toISOString()
-    .slice(0, 10)
+  const [demo, showDemo] = useState(false)
+  const availability = useAvailability(item.id)
+  const today = availability.calendar?.today || ''
+  const unavailable = !availability.calendar || availability.failed || overlaps(availability.calendar,start,end)
   const days =
     start >= today && end > start
       ? (Date.parse(end) - Date.parse(start)) / 86400000
@@ -173,6 +177,9 @@ export function Product({
           Math.abs(b.price_per_day - item.price_per_day),
     )
     .slice(0, 4)
+  const profile = catalogProfile()
+  if (!demo) return <RentalPage availability={availability} demo={!profile && !item.image && !item.pickup ? () => showDemo(true) : undefined} item={item} items={items} similar={similar}
+    back={back} open={open} active={active} toggle={toggle} me={profile}/>
   return (
     <main className="mx-auto max-w-7xl px-5 pb-14">
       <button className="my-5 flex gap-2 font-semibold" onClick={back}>
@@ -199,6 +206,7 @@ export function Product({
               {t(v)}
             </div>
           ))}
+          <a className="my-3 block font-bold text-indigo-700" href={"?account&listing="+item.id}>Бронь и чат через аккаунт →</a>
           <Seller item={item} items={items} />
         </section>
         <section className="panel self-start">
@@ -223,6 +231,7 @@ export function Product({
                 {money(item.price_per_day)}{' '}
                 <small className="font-normal">{t('/ сутки')}</small>
               </h2>
+              <BookingCalendar {...availability} start={start} end={end} choose={(from,to)=>{a(from);b(to)}}/>
               <div className="dates">
                 {['Начало аренды', 'Возврат'].map((l, i) => (
                   <label key={l}>
@@ -281,10 +290,10 @@ export function Product({
               </p>
               {bonus>0 && <p className="font-semibold text-indigo-700">Пайда Club · +{bonus} ✦</p>}
               <button
-                disabled={!days || !bank}
+                disabled={!days || !bank || unavailable || days>365}
                 className="primary"
                 onClick={() => {
-                  if (!days || !bank || paid) return
+                  if (!days || !bank || paid || unavailable || days>365) return
                   pay({
                     id: crypto.randomUUID(),
                     productName: item.title,

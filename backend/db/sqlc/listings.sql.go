@@ -58,9 +58,9 @@ func (q *Queries) CountListings(ctx context.Context, arg CountListingsParams) (i
 }
 
 const createListing = `-- name: CreateListing :one
-INSERT INTO listings (owner_id, category_id, title, description, price_per_day, deposit, city)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
-RETURNING id, owner_id, category_id, title, description, price_per_day, deposit, city, status, created_at, updated_at
+INSERT INTO listings (owner_id, category_id, title, description, price_per_day, deposit, city, pickup, pin)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+RETURNING id, owner_id, category_id, title, description, price_per_day, deposit, city, status, created_at, updated_at, pickup, pin
 `
 
 type CreateListingParams struct {
@@ -71,6 +71,8 @@ type CreateListingParams struct {
 	PricePerDay int32
 	Deposit     int32
 	City        string
+	Pickup      string
+	Pin         string
 }
 
 func (q *Queries) CreateListing(ctx context.Context, arg CreateListingParams) (Listing, error) {
@@ -82,6 +84,8 @@ func (q *Queries) CreateListing(ctx context.Context, arg CreateListingParams) (L
 		arg.PricePerDay,
 		arg.Deposit,
 		arg.City,
+		arg.Pickup,
+		arg.Pin,
 	)
 	var i Listing
 	err := row.Scan(
@@ -96,15 +100,18 @@ func (q *Queries) CreateListing(ctx context.Context, arg CreateListingParams) (L
 		&i.Status,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Pickup,
+		&i.Pin,
 	)
 	return i, err
 }
 
 const getListing = `-- name: GetListing :one
-SELECT listings.id, listings.owner_id, listings.category_id, listings.title, listings.description, listings.price_per_day, listings.deposit, listings.city, listings.status, listings.created_at, listings.updated_at,
+SELECT listings.id, listings.owner_id, listings.category_id, listings.title, listings.description, listings.price_per_day, listings.deposit, listings.city, listings.status, listings.created_at, listings.updated_at, listings.pickup, listings.pin,
        categories.slug AS category_slug,
        categories.name AS category_name,
-       users.full_name AS owner_name
+       users.full_name AS owner_name,
+       COALESCE((SELECT li.id::text FROM listing_images li WHERE li.listing_id = listings.id ORDER BY li.position LIMIT 1), '')::text AS image
 FROM listings
 JOIN categories ON categories.id = listings.category_id
 JOIN users ON users.id = listings.owner_id
@@ -116,6 +123,7 @@ type GetListingRow struct {
 	CategorySlug string
 	CategoryName string
 	OwnerName    string
+	Image        string
 }
 
 func (q *Queries) GetListing(ctx context.Context, id uuid.UUID) (GetListingRow, error) {
@@ -133,18 +141,22 @@ func (q *Queries) GetListing(ctx context.Context, id uuid.UUID) (GetListingRow, 
 		&i.Listing.Status,
 		&i.Listing.CreatedAt,
 		&i.Listing.UpdatedAt,
+		&i.Listing.Pickup,
+		&i.Listing.Pin,
 		&i.CategorySlug,
 		&i.CategoryName,
 		&i.OwnerName,
+		&i.Image,
 	)
 	return i, err
 }
 
 const listListingsByOwner = `-- name: ListListingsByOwner :many
-SELECT listings.id, listings.owner_id, listings.category_id, listings.title, listings.description, listings.price_per_day, listings.deposit, listings.city, listings.status, listings.created_at, listings.updated_at,
+SELECT listings.id, listings.owner_id, listings.category_id, listings.title, listings.description, listings.price_per_day, listings.deposit, listings.city, listings.status, listings.created_at, listings.updated_at, listings.pickup, listings.pin,
        categories.slug AS category_slug,
        categories.name AS category_name,
-       users.full_name AS owner_name
+       users.full_name AS owner_name,
+       COALESCE((SELECT li.id::text FROM listing_images li WHERE li.listing_id = listings.id ORDER BY li.position LIMIT 1), '')::text AS image
 FROM listings
 JOIN categories ON categories.id = listings.category_id
 JOIN users ON users.id = listings.owner_id
@@ -158,6 +170,7 @@ type ListListingsByOwnerRow struct {
 	CategorySlug string
 	CategoryName string
 	OwnerName    string
+	Image        string
 }
 
 func (q *Queries) ListListingsByOwner(ctx context.Context, ownerID uuid.UUID) ([]ListListingsByOwnerRow, error) {
@@ -181,9 +194,12 @@ func (q *Queries) ListListingsByOwner(ctx context.Context, ownerID uuid.UUID) ([
 			&i.Listing.Status,
 			&i.Listing.CreatedAt,
 			&i.Listing.UpdatedAt,
+			&i.Listing.Pickup,
+			&i.Listing.Pin,
 			&i.CategorySlug,
 			&i.CategoryName,
 			&i.OwnerName,
+			&i.Image,
 		); err != nil {
 			return nil, err
 		}
@@ -196,10 +212,11 @@ func (q *Queries) ListListingsByOwner(ctx context.Context, ownerID uuid.UUID) ([
 }
 
 const searchListings = `-- name: SearchListings :many
-SELECT listings.id, listings.owner_id, listings.category_id, listings.title, listings.description, listings.price_per_day, listings.deposit, listings.city, listings.status, listings.created_at, listings.updated_at,
+SELECT listings.id, listings.owner_id, listings.category_id, listings.title, listings.description, listings.price_per_day, listings.deposit, listings.city, listings.status, listings.created_at, listings.updated_at, listings.pickup, listings.pin,
        categories.slug AS category_slug,
        categories.name AS category_name,
-       users.full_name AS owner_name
+       users.full_name AS owner_name,
+       COALESCE((SELECT li.id::text FROM listing_images li WHERE li.listing_id = listings.id ORDER BY li.position LIMIT 1), '')::text AS image
 FROM listings
 JOIN categories ON categories.id = listings.category_id
 JOIN users ON users.id = listings.owner_id
@@ -230,6 +247,7 @@ type SearchListingsRow struct {
 	CategorySlug string
 	CategoryName string
 	OwnerName    string
+	Image        string
 }
 
 func (q *Queries) SearchListings(ctx context.Context, arg SearchListingsParams) ([]SearchListingsRow, error) {
@@ -261,9 +279,12 @@ func (q *Queries) SearchListings(ctx context.Context, arg SearchListingsParams) 
 			&i.Listing.Status,
 			&i.Listing.CreatedAt,
 			&i.Listing.UpdatedAt,
+			&i.Listing.Pickup,
+			&i.Listing.Pin,
 			&i.CategorySlug,
 			&i.CategoryName,
 			&i.OwnerName,
+			&i.Image,
 		); err != nil {
 			return nil, err
 		}
@@ -278,9 +299,9 @@ func (q *Queries) SearchListings(ctx context.Context, arg SearchListingsParams) 
 const updateListing = `-- name: UpdateListing :one
 UPDATE listings
 SET category_id = $2, title = $3, description = $4,
-    price_per_day = $5, deposit = $6, city = $7, updated_at = now()
+    price_per_day = $5, deposit = $6, city = $7, pickup = $8, pin = $9, updated_at = now()
 WHERE id = $1 AND status = 'active'
-RETURNING id, owner_id, category_id, title, description, price_per_day, deposit, city, status, created_at, updated_at
+RETURNING id, owner_id, category_id, title, description, price_per_day, deposit, city, status, created_at, updated_at, pickup, pin
 `
 
 type UpdateListingParams struct {
@@ -291,6 +312,8 @@ type UpdateListingParams struct {
 	PricePerDay int32
 	Deposit     int32
 	City        string
+	Pickup      string
+	Pin         string
 }
 
 func (q *Queries) UpdateListing(ctx context.Context, arg UpdateListingParams) (Listing, error) {
@@ -302,6 +325,8 @@ func (q *Queries) UpdateListing(ctx context.Context, arg UpdateListingParams) (L
 		arg.PricePerDay,
 		arg.Deposit,
 		arg.City,
+		arg.Pickup,
+		arg.Pin,
 	)
 	var i Listing
 	err := row.Scan(
@@ -316,6 +341,8 @@ func (q *Queries) UpdateListing(ctx context.Context, arg UpdateListingParams) (L
 		&i.Status,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Pickup,
+		&i.Pin,
 	)
 	return i, err
 }

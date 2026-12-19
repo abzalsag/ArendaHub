@@ -33,7 +33,7 @@ type Service struct {
 }
 
 func NewService(users UserStore, jwtSecret string, ttl time.Duration) *Service {
-	return &Service{users: users, secret: []byte(jwtSecret), ttl: ttl}
+	return &Service{users: users, secret: []byte(jwtSecret), ttl: min(ttl, 15*time.Minute)}
 }
 
 type RegisterInput struct {
@@ -93,6 +93,9 @@ func (s *Service) Register(ctx context.Context, in RegisterInput) (Result, error
 }
 
 func (s *Service) Login(ctx context.Context, in LoginInput) (Result, error) {
+	if len(in.Password) > 72 {
+		return Result{}, domain.ErrUnauthorized
+	}
 	u, err := s.users.GetByEmail(ctx, normalizeEmail(in.Email))
 	if err != nil {
 		if errors.Is(err, domain.ErrNotFound) {
@@ -117,7 +120,7 @@ func (s *Service) ParseToken(token string) (uuid.UUID, error) {
 	_, err := jwt.ParseWithClaims(token, claims,
 		func(*jwt.Token) (any, error) { return s.secret, nil },
 		jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}),
-		jwt.WithExpirationRequired(),
+		jwt.WithExpirationRequired(), jwt.WithIssuer("arenda-api"), jwt.WithAudience("arenda-web"),
 	)
 	if err != nil {
 		return uuid.Nil, domain.ErrUnauthorized
@@ -132,7 +135,7 @@ func (s *Service) ParseToken(token string) (uuid.UUID, error) {
 func (s *Service) issueToken(userID uuid.UUID) (string, error) {
 	now := time.Now()
 	claims := jwt.RegisteredClaims{
-		Subject:   userID.String(),
+		ID: uuid.NewString(), Issuer: "arenda-api", Audience: jwt.ClaimStrings{"arenda-web"}, Subject: userID.String(),
 		IssuedAt:  jwt.NewNumericDate(now),
 		ExpiresAt: jwt.NewNumericDate(now.Add(s.ttl)),
 	}

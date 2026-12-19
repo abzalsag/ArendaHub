@@ -40,6 +40,8 @@ func NewService(store Store) *Service {
 
 // UpdateInput uses pointers so PATCH can tell "not sent" from "empty".
 type UpdateInput struct {
+	Pin         *string
+	Pickup      *string
 	CategoryID  *int
 	Title       *string
 	Description *string
@@ -57,11 +59,15 @@ func (s *Service) Categories(ctx context.Context) ([]listing.Category, error) {
 }
 
 func (s *Service) Create(ctx context.Context, ownerID uuid.UUID, f listing.Fields) (listing.Listing, error) {
+	return s.CreateWithCover(ctx, ownerID, f, "")
+}
+
+func (s *Service) CreateWithCover(ctx context.Context, ownerID uuid.UUID, f listing.Fields, key string) (listing.Listing, error) {
 	f = f.Normalized()
 	if err := s.validate(ctx, f); err != nil {
 		return listing.Listing{}, err
 	}
-	l, err := s.store.Create(ctx, listing.NewListing{OwnerID: ownerID, Fields: f})
+	l, err := s.store.Create(ctx, listing.NewListing{OwnerID: ownerID, Fields: f, CoverKey: key})
 	if err != nil {
 		return listing.Listing{}, fmt.Errorf("create listing: %w", err)
 	}
@@ -142,6 +148,8 @@ func (s *Service) Update(ctx context.Context, userID, id uuid.UUID, in UpdateInp
 		PricePerDay: cur.PricePerDay,
 		Deposit:     cur.Deposit,
 		City:        cur.City,
+		Pin:         cur.Pin,
+		Pickup:      cur.Pickup,
 	}
 	if in.CategoryID != nil {
 		f.CategoryID = *in.CategoryID
@@ -157,6 +165,14 @@ func (s *Service) Update(ctx context.Context, userID, id uuid.UUID, in UpdateInp
 	}
 	if in.Deposit != nil {
 		f.Deposit = *in.Deposit
+	}
+	if in.Pin != nil {
+		f.Pin = *in.Pin
+	} else if in.City != nil && *in.City != cur.City || in.Pickup != nil && *in.Pickup != cur.Pickup {
+		f.Pin = ""
+	}
+	if in.Pickup != nil {
+		f.Pickup = *in.Pickup
 	}
 	if in.City != nil {
 		f.City = *in.City

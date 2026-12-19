@@ -7,7 +7,7 @@ import { Hero, Like, Product } from './Shop'
 import type { RentalHistoryItem } from './features/rentals/types'
 import { ArrowRight, Search, ChevronDown } from 'lucide-react'
 import { useState, useEffect, useId } from 'react'
-import { productPhoto, details, categories, type Item } from './products'
+import { listingPhoto, details, categories, type Item } from './products'
 import './catalog.css'
 import {sectionFor, sectionLabel} from './sections'
 import './department.css'
@@ -45,10 +45,11 @@ export default function Catalog({
 }) {
   const [selected, select] = useState<Item | null>(null)
   function open(i: Item) {
-    if (inside) {
-      remember()
-      window.history.pushState({catalog: session, product: i.id}, '')
+    if (!selected) remember()
+    else if (!window.history.state?.product) {
+      window.history.replaceState({catalog:session,product:selected.id,direct:true}, '', '/?product='+selected.id)
     }
+    window.history.pushState({catalog: session, product: i.id}, '', '/?product=' + i.id)
     onView(i.id)
     select(i)
     window.scrollTo(0, 0)
@@ -74,13 +75,15 @@ export default function Catalog({
         rows.push(...data.items)
         if (!data.items.length || rows.length >= data.total) break
       }
-      setItems(
-        rows.map((i) => ({
+      const normalized = rows.map((i) => ({
           ...i,
           city: i.city === 'Almaty' ? 'Алматы' : i.city,
-        })),
-      )
-      setStatus('')
+        }))
+      setItems(normalized)
+      const requested = new URLSearchParams(location.search).get('product')
+      const target = normalized.find(i => i.id === requested)
+      if (target) select(target)
+      setStatus(requested && !target ? 'Объявление недоступно' : '')
     }
     load().catch(() => {
       if (!controller.signal.aborted)
@@ -173,7 +176,7 @@ export default function Catalog({
         open={open}
         active={favorites.includes(selected.id)}
         toggle={() => toggle(selected.id)}
-        back={() => inside && window.history.state?.product ? window.history.back() : select(null)}
+        back={() => window.history.state?.catalog === session && !window.history.state?.direct && window.history.state?.product ? window.history.back() : location.assign('/')}
         pay={pay}
         club={club}
         history={history}
@@ -330,7 +333,7 @@ export default function Catalog({
                 <button key={label} onClick={()=>drill(label)}>
                   <span>{labelOf(label)}</span>
                   <small>{rows.length}</small>
-                  <div aria-hidden="true">{productPhoto(rows[0].title)}</div>
+                  <div aria-hidden="true">{listingPhoto(rows[0])}</div>
                 </button>
               )}
             </div>
@@ -349,7 +352,7 @@ export default function Catalog({
                 <h2>{viewed.length ? l('Вы смотрели','Сіз қараған тауарлар','Recently viewed') : l('Из этой категории','Осы санаттан','In this category')}</h2>
                 {(viewed.length ? viewed : pool.slice(0,2)).map(i=>
                   <button key={i.id} className="recent-item" onClick={()=>open(i)}>
-                    <div>{productPhoto(i.title)}</div>
+                    <div>{listingPhoto(i)}</div>
                     <span>{t(i.title)}<small>{i.price_per_day.toLocaleString('ru')} ₸ {t('/ сутки')} · {i.city}</small></span>
                   </button>
                 )}
@@ -408,11 +411,7 @@ export default function Catalog({
       <p className="mb-4 text-sm text-slate-600">
         {status
           ? t(status)
-          : l(
-              'Все объявления вымышлены',
-              'Барлық хабарландыру ойдан шығарылған',
-              'All listings are fictional',
-            )}{' '}
+          : l('Каталог', 'Каталог', 'Catalog')}{' '}
         · {store}{' '}
         {shown.length
           ? l('Найдено', 'Табылды', 'Results') + ' ' + shown.length
@@ -433,7 +432,7 @@ export default function Catalog({
               toggle={() => toggle(i.id)}
             />
             <GiftBadge title={i.title} />
-            <div className="rental-photo">{productPhoto(i.title)}</div>
+            <div className="rental-photo">{listingPhoto(i)}</div>
             <span className="text-sm text-slate-500">
               {i.city} · {i.owner.full_name}
             </span>

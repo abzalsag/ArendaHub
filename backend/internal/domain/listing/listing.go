@@ -2,6 +2,8 @@
 package listing
 
 import (
+	"math"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -29,6 +31,9 @@ type Category struct {
 }
 
 type Listing struct {
+	Pin         string
+	Pickup      string
+	Image       string
 	ID          uuid.UUID
 	OwnerID     uuid.UUID
 	OwnerName   string
@@ -45,6 +50,8 @@ type Listing struct {
 
 // Fields are the editable fields of a listing.
 type Fields struct {
+	Pin         string
+	Pickup      string
 	CategoryID  int
 	Title       string
 	Description string
@@ -54,7 +61,8 @@ type Fields struct {
 }
 
 type NewListing struct {
-	OwnerID uuid.UUID
+	CoverKey string
+	OwnerID  uuid.UUID
 	Fields
 }
 
@@ -80,6 +88,7 @@ func (f Fields) Normalized() Fields {
 	f.Title = strings.TrimSpace(f.Title)
 	f.Description = strings.TrimSpace(f.Description)
 	f.City = strings.TrimSpace(f.City)
+	f.Pickup = strings.TrimSpace(f.Pickup)
 	return f
 }
 
@@ -100,6 +109,17 @@ func (f Fields) Validate() map[string]string {
 	}
 	if f.Deposit < 0 || f.Deposit > MaxPrice {
 		fields["deposit"] = "must be between 0 and 10000000"
+	}
+	if f.Pin != "" {
+		lat, lng, ok := strings.Cut(f.Pin, ",")
+		y, ey := strconv.ParseFloat(lat, 64)
+		x, ex := strconv.ParseFloat(lng, 64)
+		if !ok || len(f.Pin) > 48 || ey != nil || ex != nil || math.IsNaN(y) || math.IsNaN(x) || math.Abs(y) > 85.051129 || math.Abs(x) > 180 {
+			fields["pin"] = "expected latitude,longitude"
+		}
+	}
+	if utf8.RuneCountInString(f.Pickup) > 160 {
+		fields["pickup"] = "must be at most 160 characters"
 	}
 	if utf8.RuneCountInString(f.City) > 100 {
 		fields["city"] = "must be at most 100 characters"

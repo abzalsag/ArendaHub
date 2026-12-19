@@ -2,9 +2,12 @@
 package listings
 
 import (
+	"context"
+	"io"
 	"net/http"
 	"net/url"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -36,6 +39,9 @@ type ownerResponse struct {
 }
 
 type response struct {
+	Pin         string           `json:"pin"`
+	Pickup      string           `json:"pickup"`
+	Image       string           `json:"image,omitempty"`
 	ID          uuid.UUID        `json:"id"`
 	Owner       ownerResponse    `json:"owner"`
 	Category    categoryResponse `json:"category"`
@@ -61,6 +67,8 @@ type pageResponse struct {
 }
 
 type createRequest struct {
+	Pin         string `json:"pin"`
+	Pickup      string `json:"pickup"`
 	CategoryID  int    `json:"category_id"`
 	Title       string `json:"title"`
 	Description string `json:"description"`
@@ -70,6 +78,8 @@ type createRequest struct {
 }
 
 type updateRequest struct {
+	Pin         *string `json:"pin"`
+	Pickup      *string `json:"pickup"`
 	CategoryID  *int    `json:"category_id"`
 	Title       *string `json:"title"`
 	Description *string `json:"description"`
@@ -80,6 +90,8 @@ type updateRequest struct {
 
 func toResponse(l listing.Listing) response {
 	return response{
+		Pin:    l.Pin,
+		Pickup: l.Pickup, Image: l.Image,
 		ID:          l.ID,
 		Owner:       ownerResponse{ID: l.OwnerID, FullName: l.OwnerName},
 		Category:    categoryResponse{ID: l.Category.ID, Slug: l.Category.Slug, Name: l.Category.Name},
@@ -145,25 +157,76 @@ func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusOK, toResponse(l))
 }
 
-func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
+type CoverStore interface {
+	SaveCover(context.Context, []byte) (string, error)
+	DiscardCover(string)
+}
+
+func (h *Handler) CreateWithPhotos(store CoverStore) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) { h.create(w, r, store) }
+}
+
+func (h *Handler) Create(w http.ResponseWriter, r *http.Request) { h.create(w, r, nil) }
+
+func (h *Handler) create(w http.ResponseWriter, r *http.Request, store CoverStore) {
 	uid, ok := currentUser(w, r)
 	if !ok {
 		return
 	}
 	var req createRequest
+	var photo []byte
+	if strings.HasPrefix(r.Header.Get("Content-Type"), "multipart/form-data") {
+		r.Body = http.MaxBytesReader(w, r.Body, 6<<20)
+		if err := r.ParseMultipartForm(6 << 20); err != nil {
+			http.Error(w, "invalid multipart", 400)
+			return
+		}
+		defer r.MultipartForm.RemoveAll()
+		file, _, err := r.FormFile("photo")
+		if err != nil {
+			http.Error(w, "missing photo", 400)
+			return
+		}
+		defer file.Close()
+		photo, err = io.ReadAll(io.LimitReader(file, (5<<20)+1))
+		mime := http.DetectContentType(photo)
+		if err != nil || len(photo) > 5<<20 || (mime != "image/jpeg" && mime != "image/png" && mime != "image/webp") {
+			http.Error(w, "invalid photo", 422)
+			return
+		}
+		r.Body = io.NopCloser(strings.NewReader(r.PostForm.Get("listing")))
+	}
 	if err := httpx.DecodeJSON(w, r, &req); err != nil {
 		httpx.WriteError(w, r, err)
 		return
 	}
-	l, err := h.svc.Create(r.Context(), uid, listing.Fields{
+	var key string
+	if photo != nil {
+		if store == nil {
+			http.Error(w, "storage unavailable", 503)
+			return
+		}
+		var err error
+		key, err = store.SaveCover(r.Context(), photo)
+		if err != nil {
+			http.Error(w, "storage unavailable", 503)
+			return
+		}
+	}
+	l, err := h.svc.CreateWithCover(r.Context(), uid, listing.Fields{
+		Pin:         req.Pin,
+		Pickup:      req.Pickup,
 		CategoryID:  req.CategoryID,
 		Title:       req.Title,
 		Description: req.Description,
 		PricePerDay: req.PricePerDay,
 		Deposit:     req.Deposit,
 		City:        req.City,
-	})
+	}, key)
 	if err != nil {
+		if key != "" {
+			store.DiscardCover(key)
+		}
 		httpx.WriteError(w, r, err)
 		return
 	}
@@ -186,6 +249,8 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	l, err := h.svc.Update(r.Context(), uid, id, listingssvc.UpdateInput{
+		Pin:         req.Pin,
+		Pickup:      req.Pickup,
 		CategoryID:  req.CategoryID,
 		Title:       req.Title,
 		Description: req.Description,

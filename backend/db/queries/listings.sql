@@ -1,13 +1,14 @@
 -- name: CreateListing :one
-INSERT INTO listings (owner_id, category_id, title, description, price_per_day, deposit, city)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
+INSERT INTO listings (owner_id, category_id, title, description, price_per_day, deposit, city, pickup, pin)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 RETURNING *;
 
 -- name: GetListing :one
 SELECT sqlc.embed(listings),
        categories.slug AS category_slug,
        categories.name AS category_name,
-       users.full_name AS owner_name
+       users.full_name AS owner_name,
+       COALESCE((SELECT li.id::text FROM listing_images li WHERE li.listing_id = listings.id ORDER BY li.position LIMIT 1), '')::text AS image
 FROM listings
 JOIN categories ON categories.id = listings.category_id
 JOIN users ON users.id = listings.owner_id
@@ -17,7 +18,8 @@ WHERE listings.id = $1;
 SELECT sqlc.embed(listings),
        categories.slug AS category_slug,
        categories.name AS category_name,
-       users.full_name AS owner_name
+       users.full_name AS owner_name,
+       COALESCE((SELECT li.id::text FROM listing_images li WHERE li.listing_id = listings.id ORDER BY li.position LIMIT 1), '')::text AS image
 FROM listings
 JOIN categories ON categories.id = listings.category_id
 JOIN users ON users.id = listings.owner_id
@@ -47,7 +49,8 @@ WHERE status = 'active'
 SELECT sqlc.embed(listings),
        categories.slug AS category_slug,
        categories.name AS category_name,
-       users.full_name AS owner_name
+       users.full_name AS owner_name,
+       COALESCE((SELECT li.id::text FROM listing_images li WHERE li.listing_id = listings.id ORDER BY li.position LIMIT 1), '')::text AS image
 FROM listings
 JOIN categories ON categories.id = listings.category_id
 JOIN users ON users.id = listings.owner_id
@@ -58,7 +61,7 @@ LIMIT 200;
 -- name: UpdateListing :one
 UPDATE listings
 SET category_id = $2, title = $3, description = $4,
-    price_per_day = $5, deposit = $6, city = $7, updated_at = now()
+    price_per_day = $5, deposit = $6, city = $7, pickup = $8, pin = $9, updated_at = now()
 WHERE id = $1 AND status = 'active'
 RETURNING *;
 

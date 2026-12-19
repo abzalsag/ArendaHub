@@ -63,7 +63,14 @@ export function productPhoto(title: string) {
   return <Package className="mx-auto size-40 text-indigo-200" />
 }
 
+export function listingPhoto(item: Item) {
+  return item.image ? <img loading="lazy" src={'/api/v1/images/' + item.image} alt={item.title}
+    style={{width:'100%',height:'100%',maxHeight:260,objectFit:'contain',borderRadius:14}}/> : productPhoto(item.title)
+}
 export type Item = {
+  image?: string
+  pin?: string
+  pickup?: string
   id: string
   title: string
   city: string
