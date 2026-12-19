@@ -272,6 +272,7 @@ function Session({
             }}>
             <summary aria-label={l('Меню','Мәзір','Menu')}><Menu size={23}/></summary>
             <div className="market-options">
+            <a className="chatnav" href="?account"><UserRound size={18}/>{l("Личный кабинет","Жеке кабинет","My account")}</a>
             <Inbox account={id} />
             <label>
               <Languages size={18} />
