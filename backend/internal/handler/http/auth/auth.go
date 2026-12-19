@@ -2,19 +2,22 @@
 package auth
 
 import (
+	"ArendaHub/internal/domain"
+	"errors"
 	"net/http"
 
 	"ArendaHub/internal/handler/http/httpx"
-	"ArendaHub/internal/handler/http/users"
+
 	authsvc "ArendaHub/internal/service/auth"
 )
 
 type Handler struct {
-	svc *authsvc.Service
+	svc      *authsvc.Service
+	sessions *authsvc.Sessions
 }
 
-func New(svc *authsvc.Service) *Handler {
-	return &Handler{svc: svc}
+func New(svc *authsvc.Service, sessions *authsvc.Sessions) *Handler {
+	return &Handler{svc: svc, sessions: sessions}
 }
 
 type registerRequest struct {
@@ -27,11 +30,6 @@ type registerRequest struct {
 type loginRequest struct {
 	Email    string `json:"email"`
 	Password string `json:"password"`
-}
-
-type response struct {
-	Token string         `json:"token"`
-	User  users.Response `json:"user"`
 }
 
 func (h *Handler) Register(w http.ResponseWriter, r *http.Request) {
@@ -47,7 +45,7 @@ func (h *Handler) Register(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, err)
 		return
 	}
-	httpx.WriteJSON(w, http.StatusCreated, response{Token: res.Token, User: users.ToResponse(res.User)})
+	h.start(w, r, res, "register", 201)
 }
 
 func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
@@ -57,9 +55,12 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	res, err := h.svc.Login(r.Context(), authsvc.LoginInput{Email: req.Email, Password: req.Password})
+	if errors.Is(err, domain.ErrUnauthorized) {
+		_, _ = h.sessions.DB.Exec(r.Context(), "insert into security_audit(event) values('login_failed')")
+	}
 	if err != nil {
 		httpx.WriteError(w, r, err)
 		return
 	}
-	httpx.WriteJSON(w, http.StatusOK, response{Token: res.Token, User: users.ToResponse(res.User)})
+	h.start(w, r, res, "login", 200)
 }

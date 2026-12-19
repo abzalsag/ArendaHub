@@ -5,6 +5,8 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"ArendaHub/db/sqlc"
 	"ArendaHub/internal/domain"
@@ -12,11 +14,12 @@ import (
 )
 
 type ListingRepository struct {
-	q *sqlc.Queries
+	pool *pgxpool.Pool
+	q    *sqlc.Queries
 }
 
-func NewListingRepository(db sqlc.DBTX) *ListingRepository {
-	return &ListingRepository{q: sqlc.New(db)}
+func NewListingRepository(db *pgxpool.Pool) *ListingRepository {
+	return &ListingRepository{pool: db, q: sqlc.New(db)}
 }
 
 func (r *ListingRepository) ListCategories(ctx context.Context) ([]listing.Category, error) {
@@ -40,19 +43,28 @@ func (r *ListingRepository) GetCategory(ctx context.Context, id int) (listing.Ca
 }
 
 func (r *ListingRepository) Create(ctx context.Context, n listing.NewListing) (listing.Listing, error) {
-	row, err := r.q.CreateListing(ctx, sqlc.CreateListingParams{
-		OwnerID:     n.OwnerID,
-		CategoryID:  int16(n.CategoryID),
-		Title:       n.Title,
-		Description: n.Description,
-		PricePerDay: int32(n.PricePerDay),
-		Deposit:     int32(n.Deposit),
-		City:        n.City,
+	var result listing.Listing
+	err := pgx.BeginTxFunc(ctx, r.pool, pgx.TxOptions{}, func(tx pgx.Tx) error {
+		repo := ListingRepository{q: r.q.WithTx(tx)}
+		row, err := repo.q.CreateListing(ctx, sqlc.CreateListingParams{
+			OwnerID:     n.OwnerID,
+			CategoryID:  int16(n.CategoryID),
+			Title:       n.Title,
+			Description: n.Description,
+			PricePerDay: int32(n.PricePerDay),
+			Deposit:     int32(n.Deposit),
+			City:        n.City,
+		})
+		if err != nil {
+			return mapError(err)
+		}
+		result, err = repo.Get(ctx, row.ID)
+		return err
 	})
 	if err != nil {
-		return listing.Listing{}, mapError(err)
+		return listing.Listing{}, err
 	}
-	return r.Get(ctx, row.ID)
+	return result, nil
 }
 
 func (r *ListingRepository) Get(ctx context.Context, id uuid.UUID) (listing.Listing, error) {
@@ -66,25 +78,33 @@ func (r *ListingRepository) Get(ctx context.Context, id uuid.UUID) (listing.List
 func (r *ListingRepository) Search(ctx context.Context, f listing.Filter) ([]listing.Listing, int, error) {
 	q, city := escapeLike(f.Query), escapeLike(f.City)
 
-	total, err := r.q.CountListings(ctx, sqlc.CountListingsParams{
-		Q:          q,
-		CategoryID: int16(f.CategoryID),
-		City:       city,
-		MinPrice:   int32(f.MinPrice),
-		MaxPrice:   int32(f.MaxPrice),
-	})
-	if err != nil {
-		return nil, 0, mapError(err)
-	}
-
-	rows, err := r.q.SearchListings(ctx, sqlc.SearchListingsParams{
-		Q:          q,
-		CategoryID: int16(f.CategoryID),
-		City:       city,
-		MinPrice:   int32(f.MinPrice),
-		MaxPrice:   int32(f.MaxPrice),
-		LimitN:     int32(f.Limit),
-		OffsetN:    int32(f.Offset),
+	// Both statements must see the same catalog during concurrent writes.
+	var total int64
+	var rows []sqlc.SearchListingsRow
+	opts := pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly}
+	err := pgx.BeginTxFunc(ctx, r.pool, opts, func(tx pgx.Tx) error {
+		queries := r.q.WithTx(tx)
+		var err error
+		total, err = queries.CountListings(ctx, sqlc.CountListingsParams{
+			Q:          q,
+			CategoryID: int16(f.CategoryID),
+			City:       city,
+			MinPrice:   int32(f.MinPrice),
+			MaxPrice:   int32(f.MaxPrice),
+		})
+		if err != nil {
+			return err
+		}
+		rows, err = queries.SearchListings(ctx, sqlc.SearchListingsParams{
+			Q:          q,
+			CategoryID: int16(f.CategoryID),
+			City:       city,
+			MinPrice:   int32(f.MinPrice),
+			MaxPrice:   int32(f.MaxPrice),
+			LimitN:     int32(f.Limit),
+			OffsetN:    int32(f.Offset),
+		})
+		return err
 	})
 	if err != nil {
 		return nil, 0, mapError(err)
@@ -110,19 +130,28 @@ func (r *ListingRepository) ListByOwner(ctx context.Context, ownerID uuid.UUID) 
 }
 
 func (r *ListingRepository) Update(ctx context.Context, id uuid.UUID, f listing.Fields) (listing.Listing, error) {
-	_, err := r.q.UpdateListing(ctx, sqlc.UpdateListingParams{
-		ID:          id,
-		CategoryID:  int16(f.CategoryID),
-		Title:       f.Title,
-		Description: f.Description,
-		PricePerDay: int32(f.PricePerDay),
-		Deposit:     int32(f.Deposit),
-		City:        f.City,
+	var result listing.Listing
+	err := pgx.BeginTxFunc(ctx, r.pool, pgx.TxOptions{}, func(tx pgx.Tx) error {
+		repo := ListingRepository{q: r.q.WithTx(tx)}
+		_, err := repo.q.UpdateListing(ctx, sqlc.UpdateListingParams{
+			ID:          id,
+			CategoryID:  int16(f.CategoryID),
+			Title:       f.Title,
+			Description: f.Description,
+			PricePerDay: int32(f.PricePerDay),
+			Deposit:     int32(f.Deposit),
+			City:        f.City,
+		})
+		if err != nil {
+			return mapError(err)
+		}
+		result, err = repo.Get(ctx, id)
+		return err
 	})
 	if err != nil {
-		return listing.Listing{}, mapError(err)
+		return listing.Listing{}, err
 	}
-	return r.Get(ctx, id)
+	return result, nil
 }
 
 func (r *ListingRepository) Archive(ctx context.Context, id uuid.UUID) error {

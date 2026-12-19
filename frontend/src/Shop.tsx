@@ -199,6 +199,7 @@ export function Product({
               {t(v)}
             </div>
           ))}
+          <a className="my-3 block font-bold text-indigo-700" href={"?account&listing="+item.id}>Бронь и чат через аккаунт →</a>
           <Seller item={item} items={items} />
         </section>
         <section className="panel self-start">
