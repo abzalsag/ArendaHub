@@ -1,6 +1,7 @@
 package main
 
 import (
+	"ArendaHub/internal/hub"
 	"context"
 	"errors"
 	"fmt"
@@ -57,14 +58,15 @@ func run() error {
 
 	srv := &http.Server{
 		Addr: cfg.HTTPAddr,
-		Handler: httpapi.NewRouter(httpapi.Deps{
+		Handler: hub.Observe(httpapi.NewRouter(httpapi.Deps{
+			Hub:      hub.New(ctx, pool, authService),
 			Auth:     authhttp.New(authService),
 			Users:    usershttp.New(usersService),
 			Listings: listingshttp.New(listingsService),
 			Verifier: authService,
 			Logger:   logger,
 			Ping:     pool.Ping,
-		}),
+		})),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      15 * time.Second,

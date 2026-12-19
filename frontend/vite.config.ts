@@ -9,12 +9,12 @@ export default defineConfig({
     proxy: {
       '/api/jarvis': 'http://127.0.0.1:8091',
       '/api': {
-        target: 'http://localhost:8087',
-        changeOrigin: true,
+        target: 'http://127.0.0.1:8087', ws: true,
+        changeOrigin: false,
       },
       '/healthz': {
-        target: 'http://localhost:8087',
-        changeOrigin: true,
+        target: 'http://127.0.0.1:8087', ws: true,
+        changeOrigin: false,
       },
     },
   },
