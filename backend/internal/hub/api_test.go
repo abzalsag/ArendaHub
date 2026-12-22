@@ -88,12 +88,6 @@ func TestMarket(t *testing.T) {
 	call(u, "PATCH "+id+"/confirm", "", 400)
 	call(o, "PATCH "+id+"/confirm", "", 200)
 	call(o, "PATCH "+second+"/confirm", "", 409)
-	if !strings.Contains(call(x, "GET "+second, "", 200), `"status":"rejected"`) {
-		t.Fatal("overlapping request not rejected")
-	}
-	if !strings.Contains(call(x, "GET notifications", "", 200), `"reason":"dates_busy"`) {
-		t.Fatal("missing conflict notification")
-	}
 	listener := bufconn.Listen(1 << 20)
 	serverRPC := grpc.NewServer()
 	rpc.RegisterRentalsServer(serverRPC, h)
@@ -108,7 +102,6 @@ func TestMarket(t *testing.T) {
 	if e != nil || quote.Available || quote.TotalKzt != 3000 {
 		t.Fatal(quote, e)
 	}
-	call(u, "PATCH "+id+"/receive", "", 409)
 	call(o, "PATCH "+id+"/complete", "", 409)
 	call(u, "POST "+id+"/pay", `{"method":"Kaspi","points":10}`, 409)
 	results := make(chan int, 2)
@@ -125,20 +118,7 @@ func TestMarket(t *testing.T) {
 	if !(first == 200 && last == 409 || last == 200 && first == 409) {
 		t.Fatal(first, last)
 	}
-	call(o, "PATCH "+id+"/complete", "", 409)
-	call(o, "PATCH "+id+"/receive", "", 400)
-	call(u, "PATCH "+id+"/receive", "", 200)
-	call(u, "PATCH "+id+"/receive", "", 409)
-	call(u, "PATCH "+id+"/cancel", "", 409)
-	call(o, "PATCH "+id+"/cancel", "", 409)
-	call(u, "PATCH "+id+"/complete", "", 400)
-	if strings.Count(call(o, "GET notifications", "", 200), `"kind":"received"`) != 1 {
-		t.Fatal("missing or duplicate pickup notice")
-	}
 	call(o, "PATCH "+id+"/complete", "", 200)
-	if !strings.Contains(call(u, "GET notifications", "", 200), `"kind":"completed"`) {
-		t.Fatal("missing return notice")
-	}
 	call(o, "PATCH "+id+"/complete", "", 409)
 	call(u, "POST "+id+"/reviews", `{"rating":5,"body":"Great"}`, 200)
 	if !strings.Contains(call(u, "GET club", "", 200), `"balance":30`) {

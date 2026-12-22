@@ -1,7 +1,4 @@
 import './topbar.css'
-import { InboxBell } from './RentalInbox'
-import { ProfileMenu } from './ProfileHome'
-import { api, catalogProfile } from './catalogSession'
 import Advent from './Advent'
 import { Payda } from './Payda'
 import { Help, Together } from './Community'
@@ -15,7 +12,7 @@ const icons = {
   profile: UserRound,
   notifications: Bell,
 }
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import Catalog from './Catalog'
 
 import {
@@ -66,11 +63,9 @@ function useSaved<T>(key: string, fallback: T) {
 }
 function App() {
   const [accounts, save] = useSaved<Record<string, string>>('hub.accounts', {
-    demo: 'Гость',
+    demo: 'Алуа',
   })
-  const [demoId, switchTo] = useSaved('hub.current', 'demo')
-  const profile = catalogProfile()
-  const id = profile ? 'account.' + profile.id : demoId || 'guest'
+  const [id, switchTo] = useSaved('hub.current', 'demo')
   const view = new URLSearchParams(window.location.search).get('page')
   if (view === 'help') return <Help />
   if (view === 'bizbirgemiz') return <Together account={id || 'guest'} />
@@ -112,13 +107,7 @@ function Session({
   const [language, setLanguage] = useState(lang)
   const [page, setPage] = useState<Page>('catalog')
   const [revision, refresh] = useState(0)
-  const profile = catalogProfile()
   function navigate(to: Page) {
-    if (new URLSearchParams(location.search).has('product')) window.history.replaceState(null,'','/')
-    if (to === 'profile' || (profile && ['rentals','notifications','favorites'].includes(to))) {
-      location.assign('/?account&tab=' + (to === 'notifications' ? 4 : to === 'rentals' ? 2 : to === 'favorites' ? 1 : 7))
-      return
-    }
     setPage(to)
     refresh((v) => v + 1)
     window.scrollTo(0, 0)
@@ -128,28 +117,13 @@ function Session({
   const [club, setClub] = useSaved(id + '.payda', false)
   const [auto, setAuto] = useSaved(id + '.auto', true)
   const [recent, saveRecent] = useSaved<string[]>(id + '.viewed', [])
-  const [serverLikes, setServerLikes] = useState<string[]>([])
-  const [likeError, setLikeError] = useState('')
-  useEffect(() => {
-    if (!profile) return
-    api<{id:string}[]>('favorites').then(rows => setServerLikes(rows.map(row => row.id)))
-      .catch(() => setLikeError('Не удалось загрузить избранное'))
-  }, [profile])
-  async function toggleServerLike(key: string) {
-    const liked = serverLikes.includes(key)
-    try {
-      await api('favorites/' + key, liked ? 'DELETE' : 'PUT')
-      setServerLikes(old => liked ? old.filter(id => id !== key) : [...new Set([...old,key])])
-      setLikeError('')
-    } catch { setLikeError('Не удалось изменить избранное') }
-  }
   const [favorites, saveFavorites] = useSaved<string[]>(id + '.likes', [])
   const [rentals, setRentals] = useSaved<RentalHistoryItem[]>(
     id + '.rentals',
     [],
   )
   const [user, setUser] = useSaved<UserProfileData>(id + '.user', {
-    fullName: profile?.full_name ?? accounts[id],
+    fullName: accounts[id],
     email: id === 'demo' ? 'student@example.com' : '',
     phone: '',
     university: '',
@@ -286,7 +260,6 @@ function Session({
             </svg>
             <span>Arenda<b>Hub</b></span>
           </button>
-           {profile && <a className="quick-publish" href="/?account&tab=6">{l('+ Сдать вещь','+ Жалға беру','+ List item')}</a>}
           <details className="market-menu"
             onBlur={e=>{
               if(e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open=false
@@ -299,8 +272,7 @@ function Session({
             }}>
             <summary aria-label={l('Меню','Мәзір','Menu')}><Menu size={23}/></summary>
             <div className="market-options">
-            <a className="chatnav" href="?account"><UserRound size={18}/>{l("Личный кабинет","Жеке кабинет","My account")}</a>
-            {profile ? <a className="chatnav" href="?account&tab=3">Чат</a> : <Inbox account={id} />}
+            <Inbox account={id} />
             <label>
               <Languages size={18} />
               {l('Язык','Тіл','Language')}
@@ -325,8 +297,6 @@ function Session({
           </details>
           <nav className="hub-nav flex flex-wrap gap-2">
             {navigation.map((item) => {
-              if (item.id === 'profile' && profile) return <ProfileMenu key={item.id} me={profile} />
-              if (item.id === 'notifications' && profile) return <InboxBell key={item.id}/>
               if (item.id === 'advent') return <Advent key={item.id} account={id} />
               if (item.id === 'help' || item.id === 'bizbirgemiz') {
                 return (
@@ -360,14 +330,13 @@ function Session({
                       alt=""
                     />
                   )}
-                  {item.id === 'profile' ? l('Войти','Кіру','Sign in') : t(item.label)}
+                  {t(item.label)}
                 </button>
               )
             })}
           </nav>
         </div>
       </header>
-      {likeError && <p role="alert">{likeError}</p>}
       {page === 'jobs' && <Jobs />}
 
       {['catalog', 'favorites'].includes(page) && (
@@ -376,9 +345,9 @@ function Session({
           recent={recent}
           onView={(key) => saveRecent([key,...recent.filter(i=>i!==key)].slice(0,8))}
           jobs={() => navigate('jobs')}
-          favorites={profile ? serverLikes : favorites}
+          favorites={favorites}
           only={page === 'favorites'}
-          toggle={profile ? toggleServerLike : (key) =>
+          toggle={(key) =>
             saveFavorites(
               favorites.includes(key)
                 ? favorites.filter((k) => k !== key)
@@ -390,7 +359,6 @@ function Session({
           pay={pay}
           club={club}
           openClub={() => {
-            if (profile) return location.assign('/?account&tab=5')
             if (!club) setClub(true)
             navigate('profile')
           }}

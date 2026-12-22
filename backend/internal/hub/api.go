@@ -29,7 +29,6 @@ type Hub struct {
 	bucket    string
 	verifier  middleware.TokenVerifier
 	live      presence
-	calendars presence
 }
 type input struct {
 	ListingID string `json:"listing_id"`
@@ -84,11 +83,7 @@ func (h *Hub) Register(m *http.ServeMux, auth func(http.Handler) http.Handler) {
 	}
 	m.Handle("POST /api/v1/listings/{id}/images", auth(h.CatalogWrite(h.upload)))
 	m.HandleFunc("GET /api/v1/images/{id}", h.image)
-	m.Handle("PUT /api/v1/profile-images/{kind}", auth(http.HandlerFunc(h.profileImage)))
-	m.HandleFunc("GET /api/v1/profile-images/{id}/{kind}", h.profileImage)
 	m.HandleFunc("GET /api/v1/ws", h.socket)
-	m.HandleFunc("GET /api/v1/listings/{id}/availability", h.calendar)
-	m.HandleFunc("GET /api/v1/listings/{id}/availability/ws", h.calendarSocket)
 	m.Handle("GET /api/v1/presence/{id}", auth(http.HandlerFunc(h.online)))
 	m.HandleFunc("GET /api/v1/search", h.search)
 }
@@ -98,25 +93,15 @@ func (h *Hub) read(w http.ResponseWriter, r *http.Request) {
 	var q string
 	switch r.Pattern {
 	case "GET /api/v1/rentals/me", "GET /api/v1/rentals/{id}":
-		q = `select r.*,coalesce(receipt.title,l.title) title,coalesce(receipt.renter_name,tenant.full_name) as renter_name,
- coalesce(receipt.owner_name,host.full_name) as owner_name,receipt.confirmed_at,receipt.received_at,receipt.returned_at,p.method,p.amount,p.points,p.paid_at,p.refunded_at,
- exists(select from rental_conflicts c join rentals w on w.id=c.confirmed_id where c.declined_id=r.id and w.status='cancelled') as released
- from rentals r left join rental_receipts receipt on receipt.rental_id=r.id join users tenant on tenant.id=r.renter_id join users host on host.id=r.owner_id join listings l on l.id=r.listing_id left join demo_payments p on p.rental_id=r.id where (r.owner_id=$1 or r.renter_id=$1)`
 		if id := r.PathValue("id"); id != "" {
 			q += " and r.id=$2"
 			args = append(args, id)
 		}
 		q += " order by r.created_at desc"
 	case "GET /api/v1/favorites":
-		q = "select l.id,l.title,l.price_per_day,(select id from listing_images where listing_id=l.id order by position limit 1) image from favorites f join listings l on f.listing_id=l.id where user_id=$1 and l.status='active' order by f.created_at desc"
 	case "GET /api/v1/payments":
 		q = "select p.* from demo_payments p join rentals r on p.rental_id=r.id where r.renter_id=$1 order by paid_at desc"
 	case "GET /api/v1/notifications":
-		q = `select n.*,r.status,r.starts_at,r.ends_at,r.agreed_total_kzt,r.listing_id,r.renter_id,
- l.title,tenant.full_name as renter_name,host.full_name as owner_name
- from notifications n left join rentals r on r.id=n.rental_id and n.recipient_id in(r.owner_id,r.renter_id)
- left join users tenant on tenant.id=r.renter_id left join users host on host.id=r.owner_id
- left join listings l on l.id=r.listing_id where n.recipient_id=$1 order by n.created_at desc,n.id desc`
 	case "GET /api/v1/messages":
 		q = "select m.*,l.title from messages m join listings l on l.id=m.listing_id where sender=$1 or recipient=$1 order by created_at desc"
 	case "GET /api/v1/club":
@@ -139,7 +124,6 @@ func (h *Hub) read(w http.ResponseWriter, r *http.Request) {
 func period(start, end string) (time.Time, time.Time, error) {
 	a, e := time.Parse("2006-01-02", start)
 	b, f := time.Parse("2006-01-02", end)
-	if e != nil || f != nil || !b.After(a) || b.Sub(a) > 365*24*time.Hour || start < marketToday() {
 		return a, b, invalid
 	}
 	return a, b, nil
