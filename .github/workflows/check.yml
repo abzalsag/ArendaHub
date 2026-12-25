@@ -1,0 +1,44 @@
+name: Arenda Hub checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: ci_disposable
+          POSTGRES_DB: arenda_test
+        ports: ['5432:5432']
+        options: --health-cmd="pg_isready -U postgres" --health-interval=5s --health-timeout=3s --health-retries=12
+    env:
+      HUB_TEST_DATABASE: postgres://postgres:ci_disposable@localhost:5432/arenda_test?sslmode=disable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Apply migrations
+        run: |
+          for migration in backend/db/migrations/*.up.sql; do
+            psql "$HUB_TEST_DATABASE" -v ON_ERROR_STOP=1 -f "$migration"
+          done
+      - run: go test -p 1 ./...
+        working-directory: backend
+      - run: npm ci && npm run lint && npm run build
+        working-directory: frontend
+      - run: python3 -m unittest test_planner
+        working-directory: jarvis
+      - name: Validate deployment
+        run: |
+          sh scripts/init-production.sh check.example.org
+          sh scripts/production.sh check
+          docker run --rm -e DOMAIN=check.example.org -v "$PWD/deployments/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2-alpine caddy validate --config /etc/caddy/Caddyfile

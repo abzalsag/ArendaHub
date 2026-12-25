@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/prometheus/client_golang/prometheus"
 	"log/slog"
 	"net/http"
 	"os"
@@ -48,22 +49,24 @@ func run() error {
 		return err
 	}
 	defer pool.Close()
+	postgres.RegisterPoolMetrics(prometheus.DefaultRegisterer, pool)
 
 	// Dependency injection: wire everything by hand.
 	userRepo := postgres.NewUserRepository(pool)
 	listingRepo := postgres.NewListingRepository(pool)
 	authService := authsvc.NewService(userRepo, cfg.JWTSecret, cfg.JWTTTL)
+	sessions := &authsvc.Sessions{DB: pool, Service: authService}
 	usersService := userssvc.NewService(userRepo)
 	listingsService := listingssvc.NewService(listingRepo)
 
 	srv := &http.Server{
 		Addr: cfg.HTTPAddr,
 		Handler: hub.Observe(httpapi.NewRouter(httpapi.Deps{
-			Hub:      hub.New(ctx, pool, authService),
-			Auth:     authhttp.New(authService),
+			Hub:      hub.New(ctx, pool, sessions),
+			Auth:     authhttp.New(authService, sessions),
 			Users:    usershttp.New(usersService),
 			Listings: listingshttp.New(listingsService),
-			Verifier: authService,
+			Verifier: sessions,
 			Logger:   logger,
 			Ping:     pool.Ping,
 		})),

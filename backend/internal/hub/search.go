@@ -7,12 +7,15 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
+	"github.com/jackc/pgx/v5"
 	"io"
 	"net/http"
 	"strconv"
 	"strings"
 	"time"
 )
+
+var elasticClient = &http.Client{Timeout: 5 * time.Second}
 
 func es(ctx context.Context, method, path string, body any) ([]byte, int, error) {
 	b, e := json.Marshal(body)
@@ -24,7 +27,7 @@ func es(ctx context.Context, method, path string, body any) ([]byte, int, error)
 		return nil, 0, e
 	}
 	req.Header.Set("Content-Type", "application/json")
-	res, e := http.DefaultClient.Do(req)
+	res, e := elasticClient.Do(req)
 	if e != nil {
 		return nil, 0, e
 	}
@@ -36,19 +39,23 @@ func es(ctx context.Context, method, path string, body any) ([]byte, int, error)
 	return data, res.StatusCode, e
 }
 func (h *Hub) index(ctx context.Context) error {
-	rows, e := h.db.Query(ctx, `select q.listing_id::text,q.changed,json_build_object('title',l.title,'description',l.description,'city',l.city) doc,l.id is not null from search_queue q left join listings l on q.listing_id=l.id and l.status='active' order by changed limit 100`)
+	rows, e := h.db.Query(ctx, `select q.listing_id::text,q.changed,json_build_object('title',l.title,'description',l.description,'city',l.city) doc,l.id is not null from search_queue q left join listings l on q.listing_id=l.id and l.status='active' order by changed,q.listing_id limit 100`)
 	if e != nil {
 		return e
 	}
-	defer rows.Close()
-	for rows.Next() {
-		var id string
-		var changed time.Time
-		var doc json.RawMessage
-		var active bool
-		if e = rows.Scan(&id, &changed, &doc, &active); e != nil {
-			return e
-		}
+	// Copy one bounded batch and release the connection before network I/O.
+	type document struct {
+		ID      string
+		Changed time.Time
+		Doc     json.RawMessage
+		Active  bool
+	}
+	batch, e := pgx.CollectRows(rows, pgx.RowToStructByPos[document])
+	if e != nil {
+		return e
+	}
+	for _, item := range batch {
+		id, changed, doc, active := item.ID, item.Changed, item.Doc, item.Active
 		method := "PUT"
 		if !active {
 			method = "DELETE"
@@ -62,7 +69,7 @@ func (h *Hub) index(ctx context.Context) error {
 			return e
 		}
 	}
-	return rows.Err()
+	return nil
 }
 func (h *Hub) search(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()

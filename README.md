@@ -8,6 +8,8 @@ Arenda Hub — студенческая площадка аренды в Каз�
 
 В меню ☰ откройте [личный кабинет](http://127.0.0.1:5187/?account). У зарегистрированных пользователей аренды, избранное, сообщения, отзывы, уведомления и бонусы сохраняются в базе. Демо-профили главной страницы работают отдельно. Оплата в обоих режимах учебная.
 
+[Безопасность аккаунта и тестовая почта](docs/market.md#безопасность)
+
 [Запуск backend, описание API и мониторинг](docs/market.md)
 
 ## Что попробовать
@@ -73,7 +75,7 @@ PY
 
 **1 · PostgreSQL + Go API**
 
-Для личного кабинета с загрузкой фото выполните `bash scripts/market.sh` вместо блока ниже. Скрипт применяет миграции и запускает Redis и MinIO. Для расширенного режима используйте `bash scripts/market.sh full`. Обычный запуск без дополнительных сервисов требует уже применённой миграции 4.
+Для личного кабинета с загрузкой фото выполните `bash scripts/market.sh` вместо блока ниже. Скрипт применяет миграции и запускает Redis и MinIO. Для расширенного режима используйте `bash scripts/market.sh full`. Обычный запуск без дополнительных сервисов требует уже применённой миграции 10.
 
 ```bash
 docker compose --env-file .env -f deployments/docker-compose.yml up -d --wait postgres
@@ -124,3 +126,5 @@ docker compose --env-file .env -f deployments/docker-compose.yml stop postgres
 [Схема связей](docs/database/er-diagram.md) · [Структура базы данных](docs/database/schema.md) · [Миграции](docs/database/migration-guide.md) · [DataGrip](docs/database/datagrip-setup.md) · [Docker / PowerShell](docs/architecture/infrastructure.md)
 
 Фотографии техники взяты из проекта Fibonacci. Перед публикацией проверьте права на использование.
+
+[Развёртывание на сервере и панель администратора](docs/production.md)

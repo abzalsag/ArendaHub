@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"github.com/gocql/gocql"
+	"github.com/jackc/pgx/v5"
 	"github.com/segmentio/kafka-go"
 	"time"
 )
@@ -26,21 +27,27 @@ func (h *Hub) publish(ctx context.Context) {
 		if e != nil {
 			return e
 		}
-		defer rows.Close()
-		for rows.Next() {
-			var v event
-			if e = rows.Scan(&v.ID, &v.Entity, &v.Kind, &v.Created); e != nil {
-				return e
-			}
-			b, _ := json.Marshal(v)
-			if e = w.WriteMessages(ctx, kafka.Message{Key: []byte(v.Entity), Value: b}); e != nil {
-				return e
-			}
-			if _, e = h.db.Exec(ctx, "update hub_events set sent_at=now() where id=$1", v.ID); e != nil {
-				return e
-			}
+		// Release the database connection before waiting for Kafka.
+		batch, e := pgx.CollectRows(rows, pgx.RowToStructByPos[event])
+		if e != nil || len(batch) == 0 {
+			return e
 		}
-		return rows.Err()
+		messages := make([]kafka.Message, 0, len(batch))
+		ids := make([]int64, 0, len(batch))
+		for _, v := range batch {
+			b, err := json.Marshal(v)
+			if err != nil {
+				return err
+			}
+			messages = append(messages, kafka.Message{Key: []byte(v.Entity), Value: b})
+			ids = append(ids, v.ID)
+		}
+		// Failed or partially acknowledged batches are retried. Consumers deduplicate by ID.
+		if e = w.WriteMessages(ctx, messages...); e != nil {
+			return e
+		}
+		_, e = h.db.Exec(ctx, "update hub_events set sent_at=now() where sent_at is null and id=any($1::bigint[])", ids)
+		return e
 	})
 }
 func archive(ctx context.Context) error {

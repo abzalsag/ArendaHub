@@ -5,9 +5,11 @@ import (
 	"ArendaHub/internal/middleware"
 	"bytes"
 	"context"
+	"fmt"
 	"github.com/coder/websocket"
 	"github.com/google/uuid"
 	"github.com/minio/minio-go/v7"
+	"image/jpeg"
 	"io"
 	"net/http"
 	"sync"
@@ -48,7 +50,13 @@ func (h *Hub) socket(w http.ResponseWriter, r *http.Request) {
 	if e != nil {
 		return
 	}
-	p := &h.live
+	h.live.watch(c, r, id, func() bool {
+		_, err := h.verifier.ParseToken(string(token))
+		return err == nil
+	})
+}
+
+func (p *presence) watch(c *websocket.Conn, r *http.Request, id uuid.UUID, valid func() bool) {
 	ch := make(chan struct{}, 1)
 	p.Lock()
 	if p.users == nil {
@@ -57,6 +65,7 @@ func (h *Hub) socket(w http.ResponseWriter, r *http.Request) {
 	if p.users[id] == nil {
 		p.users[id] = map[chan struct{}]bool{}
 	}
+	ch <- struct{}{}
 	p.users[id][ch] = true
 	p.Unlock()
 	defer func() {
@@ -70,13 +79,12 @@ func (h *Hub) socket(w http.ResponseWriter, r *http.Request) {
 	ctx := c.CloseRead(r.Context())
 	tick := time.NewTicker(20 * time.Second)
 	defer tick.Stop()
-	ch <- struct{}{}
 	for {
 		select {
 		case <-ctx.Done():
 			return
 		case <-tick.C:
-			if _, e = h.verifier.ParseToken(string(token)); e != nil {
+			if valid != nil && !valid() {
 				return
 			}
 			if c.Ping(ctx) != nil {
@@ -101,6 +109,25 @@ func (h *Hub) online(w http.ResponseWriter, r *http.Request) {
 	h.live.Unlock()
 	httpx.WriteJSON(w, 200, map[string]bool{"online": online})
 }
+func (h *Hub) SaveCover(ctx context.Context, data []byte) (string, error) {
+	if h == nil || h.store == nil {
+		return "", fmt.Errorf("MinIO disabled")
+	}
+	key := "listings/" + uuid.NewString()
+	_, err := h.store.PutObject(ctx, h.bucket, key, bytes.NewReader(data), int64(len(data)), minio.PutObjectOptions{ContentType: http.DetectContentType(data)})
+	return key, err
+}
+
+func (h *Hub) DiscardCover(key string) {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	// A lost commit response does not mean the transaction rolled back.
+	var used bool
+	if err := h.db.QueryRow(ctx, "select exists(select 1 from listing_images where object_key=$1)", key).Scan(&used); err == nil && !used {
+		h.store.RemoveObject(ctx, h.bucket, key, minio.RemoveObjectOptions{})
+	}
+}
+
 func (h *Hub) upload(w http.ResponseWriter, r *http.Request) {
 	if h.store == nil {
 		http.Error(w, "MinIO disabled", 503)
@@ -155,6 +182,59 @@ func (h *Hub) image(w http.ResponseWriter, r *http.Request) {
 		fail(w, e)
 		return
 	}
+	h.serveImage(w, r, key)
+}
+
+func (h *Hub) profileImage(w http.ResponseWriter, r *http.Request) {
+	if h.store == nil {
+		http.Error(w, "MinIO disabled", 503)
+		return
+	}
+	kind := r.PathValue("kind")
+	if kind != "avatar" && kind != "cover" {
+		http.NotFound(w, r)
+		return
+	}
+	ctx := r.Context()
+	if r.Method == http.MethodGet {
+		id, err := uuid.Parse(r.PathValue("id"))
+		if err != nil {
+			fail(w, invalid)
+			return
+		}
+		w.Header().Set("Cache-Control", "no-store")
+		h.serveImage(w, r, "profiles/"+id.String()+"/"+kind)
+		return
+	}
+	user, ok := middleware.UserID(ctx)
+	if !ok {
+		http.Error(w, "unauthorized", 401)
+		return
+	}
+	data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 5<<20))
+	if err != nil {
+		fail(w, invalid)
+		return
+	}
+	cfg, err := jpeg.DecodeConfig(bytes.NewReader(data))
+	if err != nil || cfg.Width > 1920 || cfg.Height > 1920 {
+		fail(w, invalid)
+		return
+	}
+	if _, err = jpeg.Decode(bytes.NewReader(data)); err != nil {
+		fail(w, invalid)
+		return
+	}
+	_, err = h.store.PutObject(ctx, h.bucket, "profiles/"+user.String()+"/"+kind, bytes.NewReader(data), int64(len(data)), minio.PutObjectOptions{ContentType: "image/jpeg"})
+	if err != nil {
+		http.Error(w, "MinIO unavailable", 503)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h *Hub) serveImage(w http.ResponseWriter, r *http.Request, key string) {
+	ctx := r.Context()
 	obj, e := h.store.GetObject(ctx, h.bucket, key, minio.GetObjectOptions{})
 	if e != nil {
 		http.NotFound(w, r)

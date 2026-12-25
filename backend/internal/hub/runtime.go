@@ -30,12 +30,12 @@ func env(k, d string) string {
 func New(ctx context.Context, db *pgxpool.Pool, v middleware.TokenVerifier) *Hub {
 	h := &Hub{db: db, verifier: v}
 	if enabled("HUB_REDIS") {
-		h.cache = redis.NewClient(&redis.Options{Addr: "127.0.0.1:" + env("REDIS_PORT", "6379"), Password: os.Getenv("REDIS_PASSWORD"), DialTimeout: 100 * time.Millisecond, ReadTimeout: 100 * time.Millisecond, WriteTimeout: 100 * time.Millisecond, MaxRetries: -1})
+		h.cache = redis.NewClient(&redis.Options{Addr: env("HUB_REDIS_ADDR", "127.0.0.1:"+env("REDIS_PORT", "6379")), Password: os.Getenv("REDIS_PASSWORD"), DialTimeout: 100 * time.Millisecond, ReadTimeout: 100 * time.Millisecond, WriteTimeout: 100 * time.Millisecond, MaxRetries: -1})
 		go func() { <-ctx.Done(); h.cache.Close() }()
 	}
 	if enabled("HUB_MINIO") {
 		h.bucket = env("S3_BUCKET", "arenda-listing-images")
-		c, e := minio.New("127.0.0.1:"+env("MINIO_API_PORT", "9000"), &minio.Options{Creds: credentials.NewStaticV4(os.Getenv("S3_ACCESS_KEY"), os.Getenv("S3_SECRET_KEY"), ""), Region: env("S3_REGION", "us-east-1")})
+		c, e := minio.New(env("HUB_MINIO_ADDR", "127.0.0.1:"+env("MINIO_API_PORT", "9000")), &minio.Options{Creds: credentials.NewStaticV4(os.Getenv("S3_ACCESS_KEY"), os.Getenv("S3_SECRET_KEY"), ""), Region: env("S3_REGION", "us-east-1")})
 		if e != nil {
 			slog.Warn("MinIO configuration", "err", e)
 		} else {

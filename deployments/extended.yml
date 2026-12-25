@@ -1,5 +1,10 @@
 # Local laptop only. Merge with docker-compose.yml.
 services:
+  mailpit:
+    image: axllent/mailpit:v1.24
+    profiles: [testmail]
+    ports: ["127.0.0.1:11025:1025","127.0.0.1:18025:8025"]
+    networks: [backend]
   kafka-init:
     image: redis:7.4-alpine
     profiles: [events]

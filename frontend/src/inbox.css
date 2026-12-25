@@ -1,0 +1,17 @@
+.request-popup{position:fixed;z-index:3000;right:20px;top:84px;background:white;color:#181934;width:min(360px,calc(100vw - 28px));border:1px solid #e4e2fe;border-radius:22px;box-shadow:0 14px 56px #17234b38;padding:18px;max-height:72vh;overflow:auto}
+.request-popup header,.request-buttons,.inbox-bell{display:flex;align-items:center;gap:9px}
+.request-popup header{font-size:17px;font-weight:750;color:#4738cc}
+.request-popup header button{margin-left:auto;border-radius:50%;background:#f3f4fa;padding:6px;cursor:pointer}
+.request-info{display:grid;gap:6px;margin-top:10px;overflow-wrap:anywhere}
+.request-info small{color:#555b71}
+.request-info a{font-weight:700;color:#4035c7}
+.request-buttons{margin-top:9px}
+.request-buttons button,.ah-account .request-buttons button{flex:1;border-radius:12px;border:0;padding:12px;background:#483ddb;color:white;font-weight:650;cursor:pointer;justify-content:center}
+.request-buttons button:last-child,.ah-account .request-buttons button:last-child{background:#fff1f1;color:#b12346}
+.request-buttons button:hover{filter:brightness(.94)}
+.inbox-bell{position:relative;padding:11px}
+.inbox-bell b{position:absolute;top:0;right:0;background:#d42152;color:white;font-size:11px;border-radius:10px;padding:1px 5px}
+@media(max-width:640px){.request-popup{inset:auto 14px 14px;max-height:60dvh}}
+
+
+.busy-reason{display:block;background:#fff2ed;color:#8b3826;border-radius:12px;padding:10px 12px;font-weight:600;line-height:1.45}
