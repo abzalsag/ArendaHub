@@ -29,7 +29,8 @@ export default function ChatMessage({
         </p>
 
         <p className="whitespace-pre-wrap break-words">
-          {t(message.content)}
+          {isUser ? message.content : t(message.content).split(/(\/\?product=[a-f0-9-]{36}(?:&from=\d{4}-\d\d-\d\d&to=\d{4}-\d\d-\d\d)?)/g).map((part,i)=>
+            i%2 ? <a className="font-semibold text-indigo-700 underline" href={part} key={i}>{t('Выбрать даты →')}</a> : part)}
         </p>
 
         <p className="mt-2 text-xs opacity-60">

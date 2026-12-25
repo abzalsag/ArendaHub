@@ -21,8 +21,8 @@ if [ "${HUB_MAILPIT:-0}" = 1 ]; then
   dc up -d mailpit
 fi
 dc up -d --wait postgres redis minio
-dc run --rm minio-init
-dc run --rm migrate up
+dc run --rm -T minio-init
+dc run --rm -T migrate up
 export HUB_MINIO=1 HUB_GRPC=1 HUB_REDIS=1
 if [ "${1:-base}" != base ]; then
   dc up -d kafka cassandra elastic prometheus

@@ -1,0 +1,20 @@
+{$DOMAIN} {
+    encode zstd gzip
+    header X-Content-Type-Options nosniff
+    header Referrer-Policy same-origin
+    handle /api/jarvis {
+        request_body {
+            max_size 16KB
+        }
+        reverse_proxy jarvis:8091
+    }
+    @api path /api/v1/* /healthz
+    handle @api {
+        reverse_proxy api:8087
+    }
+    handle {
+        root * /srv
+        try_files {path} /index.html
+        file_server
+    }
+}

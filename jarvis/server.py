@@ -1,6 +1,7 @@
 """Local Jarvis service. Run with jarvis/.venv/bin/python jarvis/server.py."""
 import json
 import os
+import re
 import logging
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.request import Request, urlopen
@@ -13,6 +14,10 @@ def read_json(request, timeout=5):
 
 def answer(message, language="ru", history=()):
     from catalog import listings, recommend
+    if os.getenv("JARVIS_LOCAL_ONLY") == "1":
+        return recommend(message, listings(), language)
+    if re.search(r"\d{4}-\d\d-\d\d|\d+\s*(?:дня|дней|день|суток|сутки|күн|тәулік|days?)", message.lower()):
+        return recommend(message, listings(), language)
     if not os.getenv("OPENAI_API_KEY"):
         try:
             from rental_agent import chat
@@ -73,4 +78,4 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    ThreadingHTTPServer(("127.0.0.1", int(os.getenv("JARVIS_PORT", "8091"))), Handler).serve_forever()
+    ThreadingHTTPServer((os.getenv("JARVIS_HOST","127.0.0.1"), int(os.getenv("JARVIS_PORT", "8091"))), Handler).serve_forever()

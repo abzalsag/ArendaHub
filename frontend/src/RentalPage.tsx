@@ -49,8 +49,16 @@ export function RentalPage({availability,item,items,similar,me,back,open,active,
   const canBook = !busy && !unavailable && days > 0 && days <= 365
   const address = [item.city,item.pickup].filter(Boolean).join(', ')
   const query = encodeURIComponent(address + ', Казахстан')
-  const owned = items.filter(row => row.owner.id === owner.id)
-  const login = '/?account&listing=' + item.id
+  const [ownerPage,setOwnerPage]=useState<{items:Item[];total:number}>()
+  const owned=ownerPage?.items??items.filter(row=>row.owner.id===owner.id)
+  useEffect(()=>{
+    let active=true
+    api<{items:Item[];total:number}>('catalog?owner='+owner.id)
+      .then(page=>{if(active&&page.total)setOwnerPage(page)})
+      .catch(()=>{})
+    return ()=>{active=false}
+  },[owner.id])
+  const login = '/?account&listing=' + item.id + (canBook ? '&from='+start+'&to='+end : '')
   useEffect(() => {
     let current = true
     function fail(e: unknown) { if (current) warn(message(e)) }
@@ -116,7 +124,7 @@ export function RentalPage({availability,item,items,similar,me,back,open,active,
         <div className="rp-line"><span>Залог</span><b>{item.deposit ? money(item.deposit) : 'Без залога'}</b></div>
         <a href="#owner" className="rp-owner">
           <span>{owner.full_name[0]}<img alt="" src={'/api/v1/profile-images/'+owner.id+'/avatar'} onError={e=>e.currentTarget.hidden=true}/></span>
-          <div><b>{owner.full_name}</b><small>{reviews?.length ? '★ '+Number(reviews[0].average).toFixed(1)+' · ' : ''}{owned.length} объявл. {online===undefined?'':online?' · в сети':' · не в сети'}</small></div>
+          <div><b>{owner.full_name}</b><small>{reviews?.length ? '★ '+Number(reviews[0].average).toFixed(1)+' · ' : ''}{ownerPage?.total??owned.length} объявл. {online===undefined?'':online?' · в сети':' · не в сети'}</small></div>
           <ChevronRight size={18}/>
         </a>
       </section>
@@ -126,8 +134,12 @@ export function RentalPage({availability,item,items,similar,me,back,open,active,
         <h2>Об арендодателе</h2>
         <div className="rp-cover"><img src={'/api/v1/profile-images/'+owner.id+'/cover'} alt="" onError={e=>e.currentTarget.hidden=true}/><b>{owner.full_name}</b></div>
         {joined && <p>Дата регистрации · {joined}</p>}
-        <details><summary>Объявления владельца · {owned.length}</summary>
+        <details><summary>Объявления владельца · {ownerPage?.total??owned.length}</summary>
           {owned.map(row=><button className="rp-line" key={row.id} disabled={row.id===item.id} onClick={()=>open(row)}>{row.title}<b>{money(row.price_per_day)}</b></button>)}
+          {ownerPage && owned.length<ownerPage.total && <button disabled={busy} onClick={()=>run(async()=>{
+            const next=await api<{items:Item[];total:number}>('catalog?owner='+owner.id+'&offset='+owned.length)
+            setOwnerPage({total:next.total,items:[...owned,...next.items]})
+          })}>Показать ещё</button>}
         </details>
         {!mine && me && <form className="rp-chat" onSubmit={e=>{
           e.preventDefault()
@@ -151,7 +163,7 @@ export function RentalPage({availability,item,items,similar,me,back,open,active,
       <aside className="rp-order">
         <h2>{money(item.price_per_day)} <small>/ сутки</small></h2>
         <BookingCalendar {...availability} start={start} end={end}
-          choose={me && !mine ? (from,to)=>{setStart(from);setEnd(to);warn('')} : undefined}/>
+          choose={!mine ? (from,to)=>{setStart(from);setEnd(to);warn('')} : undefined}/>
         {mine ? <>
           <p>Это ваше объявление</p>
           <details className="rp-edit" onToggle={e=>edit(e.currentTarget.open)}>
@@ -185,10 +197,10 @@ export function RentalPage({availability,item,items,similar,me,back,open,active,
               })
             }}/></label>}
           <a href="/?account&tab=2">Заявки на аренду →</a>
-        </> : me ? <>
+        </> : <>
           <form onSubmit={e=>{
             e.preventDefault()
-            if(canBook) void run(async()=>{
+            if(me && canBook) void run(async()=>{
               try {
                 await api('rentals','POST',{listing_id:item.id,start_date:start,end_date:end})
               } catch(e) {
@@ -203,12 +215,14 @@ export function RentalPage({availability,item,items,similar,me,back,open,active,
             <label>{l('Возврат','Қайтару','Return')}<input name="end_date" type="date" required min={start||today} value={end} onChange={e=>{setEnd(e.target.value);warn('')}}/></label>
             </div>
             {start && end && (!days || days>365) && <p role="alert">Выберите от 1 до 365 суток</p>}
-            <div className="rp-line"><span>Итого · {days} сут.</span><b>{unavailable || days>365 ? "—" : money(days*item.price_per_day)}</b></div>
-            <button className="rp-action" disabled={!canBook}>{l('Забронировать','Брондау','Book')}</button>
+            <div className="rp-line"><span>Итого · {days} сут.</span><b>{!days || unavailable || days>365 ? "—" : money(days*item.price_per_day)}</b></div>
+            <div className="rp-line"><span>{l('Возвратный залог','Қайтарылатын кепілақы','Refundable deposit')}</span><b>{money(item.deposit)}</b></div>
+            {canBook && <div className="rp-line ah-budget"><span>{l('С учётом залога','Кепілақымен бірге','Including deposit')}</span><b>{money(days*item.price_per_day+item.deposit)}</b></div>}
+            {me ? <button className="rp-action" disabled={!canBook}>{l('Забронировать','Брондау','Book')}</button> : <a className="rp-action" href={login}>{l('Войти и забронировать','Кіру және брондау','Sign in to book')}</a>}
             <small>День возврата не оплачивается. Заявку подтверждает владелец.</small>
           </form>
-          <a href="#owner">Написать владельцу</a>
-        </> : <a className="rp-action" href={login}>Войти и забронировать</a>}
+          {me && <a href="#owner">Написать владельцу</a>}
+        </>}
         {demo && <button onClick={demo} className="text-sm text-indigo-700">Попробовать демо-аренду</button>}
         <a className="rp-place" href="#pickup"><MapPin size={18}/>{address || 'Уточнить место выдачи'}</a>
       </aside>

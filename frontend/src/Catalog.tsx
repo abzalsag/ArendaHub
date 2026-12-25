@@ -6,7 +6,7 @@ import { stores, l } from './market'
 import { Hero, Like, Product } from './Shop'
 import type { RentalHistoryItem } from './features/rentals/types'
 import { ArrowRight, Search, ChevronDown } from 'lucide-react'
-import { useState, useEffect, useId } from 'react'
+import { useState, useEffect, useId, useRef } from 'react'
 import { listingPhoto, details, categories, type Item } from './products'
 import './catalog.css'
 import {sectionFor, sectionLabel} from './sections'
@@ -60,9 +60,61 @@ export default function Catalog({
   const [city, setCity] = useState('')
   const [store, pick] = useState('')
   const [external, setExternal] = useState(false)
-  useEffect(() => {
-    const controller = new AbortController()
-    async function load() {
+  const [category, changeCategory] = useState('')
+  const [section, setSection] = useState('')
+  const [max, setMax] = useState('')
+  const [sort, setSort] = useState('')
+  const inside = !!category && !external && !only
+  const [selection, setSelection] = useState('')
+  const [free,setFree]=useState(false)
+  const [total,setTotal]=useState<number|null>(null)
+  const [cities,setCities]=useState<string[]>([])
+  const [page,setPage]=useState(0)
+  const [retry,reload]=useState(0)
+  const localCache=useRef<{items:Item[];at:number}|null>(null)
+  const legacy=useRef(false)
+  const special=!!(category || selection || external || only)
+  const filters=JSON.stringify([query,city,max,sort,free,category,section,selection,only,external,store])
+  const [previous,setPrevious]=useState(filters)
+  if(previous!==filters){setPrevious(filters);setPage(0)}
+  useEffect(()=>{
+    const controller=new AbortController()
+    const {signal}=controller
+    async function load(){
+      setStatus('Загрузка…')
+      const requested=new URLSearchParams(location.search).get('product')
+      const normalize=(i:Item)=>i.city==='Almaty'?{...i,city:'Алматы'}:i
+      if(!special && !legacy.current){
+        const params=new URLSearchParams({q:query.trim(),city,max,sort,free:free?'1':'0',offset:String(page*24)})
+        const response=await fetch('/api/v1/catalog?'+params,{signal})
+        if(response.ok){
+          const data=await response.json()
+          const rows:Item[]=data.items.map(normalize)
+          if(requested){
+            let product=rows.find(i=>i.id===requested)
+            if(!product){
+              const detail=await fetch('/api/v1/listings/'+encodeURIComponent(requested),{signal})
+              if(detail.ok) product=normalize(await detail.json())
+            }
+            if(product)select(product)
+            else {setStatus('Объявление недоступно');return}
+          }
+          setCities([...new Set<string>((data.cities??[]).map((c:string)=>c==='Almaty'?'Алматы':c))])
+          setTotal(data.total)
+          setItems(rows)
+          setStatus('')
+          return
+        }
+        if(response.status!==404)throw Error()
+        legacy.current=true
+      }
+      // Collections, demo favorites and translated subcategories use local metadata.
+      setTotal(null)
+      if(!requested && localCache.current && Date.now()-localCache.current.at<30000){
+        setItems(localCache.current.items)
+        setStatus('')
+        return
+      }
       const rows: Item[] = []
       while (true) {
         const response = await fetch(
@@ -79,27 +131,20 @@ export default function Catalog({
           ...i,
           city: i.city === 'Almaty' ? 'Алматы' : i.city,
         }))
+      localCache.current={items:normalized,at:Date.now()}
       setItems(normalized)
-      const requested = new URLSearchParams(location.search).get('product')
       const target = normalized.find(i => i.id === requested)
       if (target) select(target)
       setStatus(requested && !target ? 'Объявление недоступно' : '')
     }
-    load().catch(() => {
-      if (!controller.signal.aborted)
-        setStatus('Каталог недоступен. Проверьте Go API и обновите страницу.')
-    })
-    return () => controller.abort()
-  }, [])
-  const [category, changeCategory] = useState('')
-  const [section, setSection] = useState('')
-  const [max, setMax] = useState('')
-  const [sort, setSort] = useState('')
-  const inside = !!category && !external && !only
-  const [selection, setSelection] = useState('')
+    const timer=setTimeout(()=>load().catch(()=>{
+      if(!signal.aborted){setItems([]);setTotal(null);setStatus('Не удалось загрузить каталог')}
+    }),query?250:0)
+    return ()=>{clearTimeout(timer);controller.abort()}
+  },[special,query,city,max,sort,free,page,retry])
   const session = useId()
   function remember(){
-    window.history.replaceState({catalog:session,category,section,max,sort,query,city,top:window.scrollY},'')
+    window.history.replaceState({catalog:session,category,section,max,sort,query,city,free,page,external,selection,store,top:window.scrollY},'')
   }
   useEffect(()=>{
     function restore(event:PopStateEvent){
@@ -117,8 +162,10 @@ export default function Catalog({
       setQuery(state.query)
       setCity(state.city)
       setExternal(!!state.external)
-      pick('')
-      setSelection('')
+      pick(state.store||'')
+      setSelection(state.selection||'')
+      setFree(!!state.free)
+      setPage(state.page||0)
       requestAnimationFrame(()=>window.scrollTo(0,state.top))
     }
     window.addEventListener('popstate',restore)
@@ -182,7 +229,7 @@ export default function Catalog({
         history={history}
       />
     )
-  const matches = items.filter(
+  const matches = total!==null ? items : items.filter(
     (i) =>
       (only
         ? favorites.includes(i.id)
@@ -221,9 +268,11 @@ export default function Catalog({
     groups.get(key)!.push(item)
   }
   const viewed = recent.map(id=>items.find(i=>i.id===id)).filter((i):i is Item=>!!i).slice(0,3)
-  const shown = matches.filter(i=>(!section || sectionFor(category,i.title)===section) && (!max || i.price_per_day<=Number(max)))
+  const shown = matches.filter(i=>(!free || !i.deposit) && (!section || sectionFor(category,i.title)===section) && (!max || i.price_per_day<=Number(max)))
   if(sort) shown.sort((a,b)=>(a.price_per_day-b.price_per_day)*(sort==='asc'?1:-1))
-  const clear = () => {setMax('');setCity('');setQuery('');setSort('')}
+  const resultCount=total??shown.length
+  const visible=total===null ? shown.slice(page*24,(page+1)*24) : shown
+  const clear = () => {setFree(false);setMax('');setCity('');setQuery('');setSort('')}
   return (
     <main className="mx-auto max-w-7xl px-5 pb-16 pt-6">
       {only ? (
@@ -253,7 +302,7 @@ export default function Catalog({
               <option value="">{t('Все категории')}</option>
               {Object.entries(categories)
                 .filter(([slug]) =>
-                  items.some(
+                  total!==null || items.some(
                     (i) =>
                       i.category.slug === slug &&
                       (only
@@ -277,7 +326,7 @@ export default function Catalog({
               onChange={(e) => setCity(e.target.value)}
             >
               <option value="">{t('Все города')}</option>
-              {[...new Set(items.map((i) => i.city))]
+              {(total!==null ? cities : [...new Set(items.map((i) => i.city))])
                 .filter(Boolean)
                 .map((c) => (
                   <option key={c}>{c}</option>
@@ -367,9 +416,10 @@ export default function Catalog({
         {[...groups].map(([name,rows])=><button key={name} aria-pressed={name===section} onClick={()=>drill(name)}>{labelOf(name)} · {rows.length}</button>)}
       </aside>}
       <div className="min-w-0">
-      {inside && <div className="dep-controls">
+      {<div className="dep-controls ah-filters">
+        <label><input type="checkbox" checked={free} onChange={e=>setFree(e.target.checked)}/>{l("Без залога","Кепілақысыз","No deposit")}</label>
         <label>{l('Цена до','Ең жоғары баға','Max price')} ₸
-          <input type="number" min="0" placeholder="10 000" value={max} onChange={e=>setMax(e.target.value)}/>
+          <input type="number" min="1" max="10000000" placeholder="10 000" value={max} onChange={e=>setMax(e.target.validity.valid?e.target.value:"")}/>
         </label>
         <select aria-label={l('Сортировка','Сұрыптау','Sort')} value={sort} onChange={e=>setSort(e.target.value)}>
           <option value="">{l('По умолчанию','Әдепкі рет','Default order')}</option>
@@ -408,18 +458,13 @@ export default function Catalog({
           }}
         />
       )}
-      <p className="mb-4 text-sm text-slate-600">
-        {status
-          ? t(status)
-          : l('Каталог', 'Каталог', 'Catalog')}{' '}
-        · {store}{' '}
-        {shown.length
-          ? l('Найдено', 'Табылды', 'Results') + ' ' + shown.length
-          : t('Ничего не найдено')}
-      </p>
-      {inside && !shown.length && !status && <button className="mb-4 text-indigo-700" onClick={clear}>{l('Сбросить фильтры','Сүзгілерді тазарту','Reset filters')}</button>}
+      <div className="ah-status" role="status">
+        {status ? t(status) : resultCount ? [store,l('Найдено','Табылды','Results'),resultCount].join(' ') : t('Ничего не найдено')}
+        {status && status!=='Загрузка…' && <button onClick={()=>{legacy.current=false;reload(r=>r+1)}}>{l('Повторить','Қайталау','Retry')}</button>}
+        {!status&&!shown.length&&<button onClick={()=>{clear();setCategory('');setSelection('')}}>{l('Сбросить фильтры','Сүзгілерді тазарту','Reset filters')}</button>}
+      </div>
       <div className={section ? 'department-list' : 'grid items-stretch gap-5 sm:grid-cols-2 lg:grid-cols-4'}>
-        {shown.map((i) => (
+        {!status && visible.map((i) => (
           <article
             key={i.id}
             className="listing relative flex flex-col gap-2 rounded-3xl bg-white p-5 shadow-sm"
@@ -474,6 +519,11 @@ export default function Catalog({
           </article>
         ))}
       </div>
+      {!status && resultCount>24 && <nav className="ah-pages" aria-label={l('Страницы','Беттер','Pages')}>
+        <button disabled={!page} onClick={()=>{setPage(page-1);document.getElementById('results')?.scrollIntoView()}}>← {l('Назад','Артқа','Back')}</button>
+        <span>{page+1} / {Math.ceil(resultCount/24)}</span>
+        <button disabled={(page+1)*24>=resultCount} onClick={()=>{setPage(page+1);document.getElementById('results')?.scrollIntoView()}}>{l('Далее','Келесі','Next')} →</button>
+      </nav>}
       </div>
       </div>
     </main>
